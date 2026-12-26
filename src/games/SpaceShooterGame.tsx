@@ -241,7 +241,11 @@ export const SpaceShooterGame: React.FC<GameProps> = ({ bestScore, onReportScore
       }
     };
     window.addEventListener('keydown', onNativeKeyDown, { capture: true });
-    return () => window.removeEventListener('keydown', onNativeKeyDown, { capture: true });
+    window.addEventListener('keypress', onNativeKeyDown, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', onNativeKeyDown, { capture: true });
+      window.removeEventListener('keypress', onNativeKeyDown, { capture: true });
+    };
   }, []);
 
   useEffect(() => {
