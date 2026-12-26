@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../utils/sfx';
 import {
   clearInviteUrlParams,
@@ -196,6 +196,26 @@ export const PongGame: React.FC<GameProps> = ({
     setP2(null);
     setPhase('start');
     clearInviteUrlParams();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (phase === 'playing') {
+      zoneRef.current?.focus({ preventScroll: true });
+      setIsFocused(true);
+    }
+  }, [phase]);
+
+  useEffect(() => {
+    const el = zoneRef.current;
+    if (!el) return;
+    const onNativeKeyDown = (e: KeyboardEvent) => {
+      if (!el.contains(document.activeElement)) return;
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', onNativeKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onNativeKeyDown, { capture: true });
   }, []);
 
   useEffect(() => {

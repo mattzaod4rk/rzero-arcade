@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../utils/sfx';
 
 interface GameProps {
@@ -332,6 +332,12 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
     }
     lockAndSweep();
   }, [phase, collides, lockAndSweep, onReportScore]);
+
+  useLayoutEffect(() => {
+    if (phase === 'playing') {
+      zoneRef.current?.focus({ preventScroll: true });
+    }
+  }, [phase]);
 
   useEffect(() => {
     renderCanvas();

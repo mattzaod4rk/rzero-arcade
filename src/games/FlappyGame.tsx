@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../utils/sfx';
 
 interface GameProps {
@@ -184,6 +184,12 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
       sfx.flap();
     }
   }, [phase, tier]);
+
+  useLayoutEffect(() => {
+    if (phase === 'playing') {
+      zoneRef.current?.focus({ preventScroll: true });
+    }
+  }, [phase]);
 
   useEffect(() => {
     drawScene();

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../utils/sfx';
 
 interface GameProps {
@@ -125,6 +125,32 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
     if (queueRef.current.length < 2) {
       queueRef.current.push({ x: nx, y: ny });
     }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (phase === 'playing') {
+      zoneRef.current?.focus({ preventScroll: true });
+    }
+  }, [phase]);
+
+  useEffect(() => {
+    const el = zoneRef.current;
+    if (!el) return;
+    const onNativeKeyDown = (e: KeyboardEvent) => {
+      if (!el.contains(document.activeElement)) return;
+      if (
+        e.code === 'Space' ||
+        e.key === ' ' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight'
+      ) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', onNativeKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onNativeKeyDown, { capture: true });
   }, []);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../utils/sfx';
 
 interface GameProps {
@@ -169,11 +169,12 @@ export const SpaceShooterGame: React.FC<GameProps> = ({ bestScore, onReportScore
     ctx.restore();
   }, []);
 
-  const focusZone = () => {
-    window.setTimeout(() => {
+  useLayoutEffect(() => {
+    if (phase === 'playing') {
       zoneRef.current?.focus({ preventScroll: true });
-    }, 15);
-  };
+      setIsFocused(true);
+    }
+  }, [phase]);
 
   const startMission = useCallback(() => {
     sfx.click();
@@ -200,7 +201,7 @@ export const SpaceShooterGame: React.FC<GameProps> = ({ bestScore, onReportScore
     setIsNewRecord(false);
     setPhase('playing');
     drawWorld();
-    focusZone();
+    zoneRef.current?.focus({ preventScroll: true });
   }, [drawWorld]);
 
   const fireShot = useCallback(() => {
@@ -476,15 +477,23 @@ export const SpaceShooterGame: React.FC<GameProps> = ({ bestScore, onReportScore
       aria-label="Área interativa do Space Shooter"
       onFocus={() => setIsFocused(true)}
       onBlur={() => {
-        setIsFocused(false);
-        keysRef.current = {};
-        touchLeftRef.current = false;
-        touchRightRef.current = false;
+        window.requestAnimationFrame(() => {
+          const stillInside = Boolean(zoneRef.current?.contains(document.activeElement));
+          setIsFocused(stillInside);
+          if (!stillInside) {
+            keysRef.current = {};
+            touchLeftRef.current = false;
+            touchRightRef.current = false;
+          }
+        });
       }}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
-      onClick={() => {
-        if (!isFocused) zoneRef.current?.focus({ preventScroll: true });
+      onClick={(e) => {
+        const tag = (e.target as HTMLElement).tagName;
+        if (tag !== 'BUTTON' && tag !== 'INPUT') {
+          zoneRef.current?.focus({ preventScroll: true });
+        }
       }}
     >
       <div
@@ -591,7 +600,6 @@ export const SpaceShooterGame: React.FC<GameProps> = ({ bestScore, onReportScore
                       className="btn-brutal yellow"
                       onClick={() => {
                         setPhase('playing');
-                        focusZone();
                       }}
                     >
                       ▶ CONTINUAR

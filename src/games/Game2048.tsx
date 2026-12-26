@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../utils/sfx';
 
 interface GameProps {
@@ -95,6 +95,31 @@ export const Game2048: React.FC<GameProps> = ({ bestScore, onReportScore }) => {
   const [isFocused, setIsFocused] = useState(false);
 
   const touchRef = useRef<{ x: number; y: number } | null>(null);
+
+  useLayoutEffect(() => {
+    if (phase === 'playing') {
+      zoneRef.current?.focus({ preventScroll: true });
+      setIsFocused(true);
+    }
+  }, [phase]);
+
+  useEffect(() => {
+    const el = zoneRef.current;
+    if (!el) return;
+    const onNativeKeyDown = (e: KeyboardEvent) => {
+      if (!el.contains(document.activeElement)) return;
+      if (
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight'
+      ) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', onNativeKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onNativeKeyDown, { capture: true });
+  }, []);
 
   const startNewGame = useCallback(() => {
     sfx.click();
