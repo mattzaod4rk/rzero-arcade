@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   buildInviteUrl,
-  isSupabaseMultiplayerConfigured,
+  isFirebaseMultiplayerConfigured,
   normalizeRoomCode,
   OnlineGameType,
   PlayerSlot,
@@ -48,7 +48,7 @@ export const OnlineRoomPanel: React.FC<OnlineRoomPanelProps> = ({
   const [joinInput, setJoinInput] = useState<string>(initialJoinCode);
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
 
-  const configured = isSupabaseMultiplayerConfigured();
+  const configured = isFirebaseMultiplayerConfigured();
   const inActiveRoom =
     connState === 'connecting' ||
     connState === 'waiting_opponent' ||
@@ -120,17 +120,19 @@ export const OnlineRoomPanel: React.FC<OnlineRoomPanelProps> = ({
       {activeTab !== 'local' && !configured && (
         <div className="online-lobby-box" role="status">
           <strong style={{ color: 'var(--yellow)', display: 'block', marginBottom: '0.4rem' }}>
-            MULTIPLAYER ONLINE PRECISA DE CONFIGURAÇÃO (SUPABASE REALTIME)
+            MULTIPLAYER ONLINE PRECISA DE CONFIGURAÇÃO (FIREBASE REALTIME DATABASE)
           </strong>
           <p style={{ fontSize: '0.88rem', color: 'var(--bone)', marginBottom: '0.65rem' }}>
-            A arquitetura de salas privadas por convite (código de 8 caracteres, Presence para até 2
-            jogadores e Broadcast em tempo real) já está integrada, mas as variáveis públicas{' '}
-            <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> ainda não
-            foram definidas neste ambiente.
+            A arquitetura de salas privadas por convite (código de 8 caracteres, autenticação anônima
+            silenciosa, presença via <code>onDisconnect</code> para até 2 jogadores e sincronização
+            em tempo real) já está integrada, mas as variáveis públicas{' '}
+            <code>VITE_FIREBASE_API_KEY</code>, <code>VITE_FIREBASE_AUTH_DOMAIN</code>,{' '}
+            <code>VITE_FIREBASE_DATABASE_URL</code>, <code>VITE_FIREBASE_PROJECT_ID</code> e{' '}
+            <code>VITE_FIREBASE_APP_ID</code> ainda não foram definidas neste ambiente.
           </p>
           <p style={{ fontSize: '0.82rem', color: 'var(--ash)', marginBottom: '0.85rem' }}>
-            Consulte o guia <code>SUPABASE_SETUP.md</code> na raiz do projeto para conectar um
-            projeto Supabase gratuito dedicado ao RZERO e ativar na Vercel. Enquanto isso, todos os
+            Consulte o guia <code>FIREBASE_SETUP.md</code> na raiz do projeto para conectar o
+            projeto Firebase gratuito (plano Spark) e ativar na Vercel. Enquanto isso, todos os
             modos locais funcionam normalmente!
           </p>
           <button

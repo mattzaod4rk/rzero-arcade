@@ -26,8 +26,8 @@ Presente digital interativo, acessível e neuroinclusivo criado por **Matheus** 
   - Tríptico original de *Parque*, *Praia* e *Deserto Ficcional*.
   - Subdivisão **WALLPAPERS RZERO**: 7 composições originais organizadas por tema, com visualização ampliada e download sob demanda em `1920 × 1080` (Desktop 16:9) e `1080 × 1920` (Celular vertical 9:16) sem distorção.
   - **Caderno de Rascunho** interativo com modo simetria, salvamento local e exportação PNG.
-- **MULTIPLAYER ONLINE POR CONVITE (Supabase Realtime)**:
-  - Salas privadas de 8 caracteres com link de convite, apelido opcional, limite estrito de 2 participantes, detecção de desconexão e revanche sincronizada. Consulte [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md) para configurar `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- **MULTIPLAYER ONLINE POR CONVITE (Firebase Realtime Database — Plano Spark Gratuito)**:
+  - Salas privadas de 8 caracteres com link de convite, autenticação anônima invisível em segundo plano, apelido opcional, limite estrito de 2 participantes validado por regras de segurança no servidor, presença automática com `onDisconnect`, expiração/limpeza de salas abandonadas e revanche sincronizada (sem pausar por inatividade). Consulte [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md) para detalhes da arquitetura e das variáveis `VITE_FIREBASE_*`.
 
 ## Desenvolvimento Local
 

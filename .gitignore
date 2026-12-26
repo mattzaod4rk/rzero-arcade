@@ -6,4 +6,6 @@ dist-ssr
 !.env.example
 *.local
 .vercel
+.firebase
+firebase-debug.log*
 .DS_Store
