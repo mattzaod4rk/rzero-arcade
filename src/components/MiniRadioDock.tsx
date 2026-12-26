@@ -18,10 +18,19 @@ export const MiniRadioDock: React.FC<{
     setDockMinimized,
   } = useRadio();
 
-  // Hide mini-dock while already viewing the full RZERO RADIO section
   if (currentSection === 'radio') return null;
 
   const isPlaying = status === 'playing';
+  const statusShort =
+    status === 'playing'
+      ? 'REPRODUZINDO'
+      : status === 'loading'
+      ? 'CONECTANDO...'
+      : status === 'offline'
+      ? 'INDISPONÍVEL'
+      : status === 'paused'
+      ? 'PAUSADA'
+      : 'EM ESPERA';
 
   if (dockMinimized) {
     return (
@@ -38,7 +47,7 @@ export const MiniRadioDock: React.FC<{
             sfx.click();
             togglePlay();
           }}
-          title={isPlaying ? 'Pausar rádio' : 'Reproduzir rádio'}
+          title={isPlaying ? 'Pausar áudio' : 'Reproduzir áudio'}
         >
           {isPlaying ? '❚❚' : '▶'}
         </button>
@@ -48,7 +57,7 @@ export const MiniRadioDock: React.FC<{
           onClick={() => setDockMinimized(false)}
           title="Expandir player da rádio"
         >
-          {currentStation.freq} ▴
+          {currentStation.code} ▴
         </button>
       </div>
     );
@@ -70,8 +79,7 @@ export const MiniRadioDock: React.FC<{
         title="Abrir painel completo da RZERO RADIO"
       >
         <span className="mini-radio-freq">
-          RZERO RADIO &bull; {currentStation.freq}{' '}
-          {status === 'loading' ? '(SINTONIZANDO...)' : status === 'offline' ? '(OFFLINE)' : ''}
+          {currentStation.channelLabel} &bull; {statusShort}
         </span>
         <span className="mini-radio-name">{currentStation.name}</span>
       </button>
@@ -83,7 +91,7 @@ export const MiniRadioDock: React.FC<{
           sfx.click();
           togglePlay();
         }}
-        title={isPlaying ? 'Pausar' : 'Tocar'}
+        title={isPlaying ? 'Pausar' : 'Reproduzir'}
       >
         {isPlaying ? '❚❚' : '▶'}
       </button>
@@ -95,7 +103,7 @@ export const MiniRadioDock: React.FC<{
           sfx.click();
           toggleMute();
         }}
-        title="Silenciar rádio"
+        title="Silenciar ou ativar áudio da rádio"
       >
         {muted || volume === 0 ? 'MUTE' : 'SOM'}
       </button>

@@ -4,12 +4,12 @@
   --bg-panel: #15151b;
   --bg-elevated: #1c1c24;
   --red: #e62429;
-  --red-bright: #ff2e34;
+  --red-bright: #ff3b41;
   --red-dim: rgba(230, 36, 41, 0.16);
   --yellow: #ffd000;
   --yellow-dim: rgba(255, 208, 0, 0.15);
   --bone: #f3efe6;
-  --ash: #9a958b;
+  --ash: #a8a399;
   --line: #282832;
   --line-strong: #3b3b48;
 
@@ -33,9 +33,9 @@ body {
   color: var(--bone);
   font-family: var(--font-body);
   line-height: 1.5;
-  overflow-x: hidden;
+  max-width: 100%;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
-  selection-background-color: var(--red);
 }
 
 ::selection {
@@ -56,20 +56,42 @@ button {
   border: none;
 }
 
+button:focus:not(:focus-visible),
+div:focus:not(:focus-visible) {
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex='0']:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
 a {
   color: inherit;
   text-decoration: none;
 }
 
+img,
+canvas,
+svg {
+  max-width: 100%;
+}
+
 /* Subtle CRT / editorial halftone background atmosphere */
 .rzero-app {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   position: relative;
   background-image:
-    radial-gradient(rgba(230, 36, 41, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+    radial-gradient(rgba(230, 36, 41, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.014) 1px, transparent 1px);
   background-size: 28px 28px, 100% 4px;
 }
 
@@ -79,23 +101,62 @@ a {
   color: var(--bg-void);
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 0.73rem;
-  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   overflow: hidden;
   white-space: nowrap;
   border-bottom: 2px solid var(--bg-void);
   padding: 5px 0;
   user-select: none;
+  width: 100%;
 }
 
 .editorial-ticker-track {
   display: inline-block;
-  animation: ticker-scroll 34s linear infinite;
+  animation: ticker-scroll 40s linear infinite;
 }
 
 .editorial-ticker-track span {
   margin-right: 2.5rem;
+}
+
+/* Reduced motion override (both system media query and user toggle) */
+.rzero-app.reduced-motion *,
+.rzero-app.reduced-motion *::before,
+.rzero-app.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+.rzero-app.reduced-motion .editorial-ticker {
+  white-space: normal;
+  padding: 6px 12px;
+  text-align: center;
+}
+
+.rzero-app.reduced-motion .editorial-ticker-track {
+  animation: none !important;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.25rem;
+}
+
+.rzero-app.reduced-motion .editorial-ticker-track span {
+  margin-right: 0;
+}
+
+.rzero-app.reduced-motion .editorial-ticker-track span.ticker-dup {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorial-ticker-track {
+    animation: none;
+  }
 }
 
 @keyframes ticker-scroll {
@@ -112,43 +173,49 @@ a {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(7, 7, 9, 0.94);
+  background: rgba(7, 7, 9, 0.96);
   backdrop-filter: blur(8px);
   border-bottom: 2px solid var(--line-strong);
+  width: 100%;
 }
 
 .site-header-inner {
   max-width: 1380px;
   margin: 0 auto;
-  padding: 0.75rem 1.25rem;
+  padding: 0.7rem 1.15rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   flex-wrap: wrap;
 }
 
 .brand-cluster {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .brand-logo-btn {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   text-align: left;
+  min-height: 42px;
+  min-width: 0;
 }
 
 .brand-monogram {
   width: 38px;
   height: 38px;
+  flex-shrink: 0;
   background: var(--red);
   color: var(--bg-void);
   font-family: var(--font-arcade);
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   display: grid;
   place-items: center;
   clip-path: polygon(0 0, 100% 0, 100% 78%, 78% 100%, 0 100%);
@@ -163,14 +230,15 @@ a {
 .brand-titles {
   display: flex;
   flex-direction: column;
-  line-height: 1.05;
+  line-height: 1.08;
+  min-width: 0;
 }
 
 .brand-name {
   font-family: var(--font-arcade);
   font-weight: 700;
-  font-size: 1.25rem;
-  letter-spacing: 0.08em;
+  font-size: clamp(1.02rem, 1.8vw, 1.25rem);
+  letter-spacing: 0.06em;
   color: var(--bone);
 }
 
@@ -183,28 +251,19 @@ a {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   color: var(--ash);
-  letter-spacing: 0.05em;
-}
-
-button:focus:not(:focus-visible) {
-  outline: none;
-}
-
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--yellow);
-  outline-offset: 2px;
+  letter-spacing: 0.04em;
 }
 
 .slots-badge {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 0.28rem 0.55rem;
+  min-height: 36px;
+  padding: 0.28rem 0.6rem;
   border: 1px solid var(--yellow);
   color: var(--yellow);
-  background: rgba(255, 208, 0, 0.07);
-  letter-spacing: 0.06em;
+  background: rgba(255, 208, 0, 0.08);
+  letter-spacing: 0.05em;
   transition: all 0.15s ease;
 }
 
@@ -225,25 +284,29 @@ a:focus-visible {
   align-items: center;
   gap: 0.35rem;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .nav-tab {
   position: relative;
   font-family: var(--font-arcade);
   font-weight: 700;
-  font-size: 0.88rem;
-  letter-spacing: 0.08em;
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 0.48rem 0.9rem;
+  min-height: 40px;
+  padding: 0.45rem 0.82rem;
   color: var(--bone);
   border: 1px solid transparent;
   transition: all 0.14s ease;
+  display: inline-flex;
+  align-items: center;
 }
 
 .nav-tab .nav-num {
   font-family: var(--font-mono);
   font-size: 0.66rem;
-  color: var(--red);
+  color: var(--red-bright);
   margin-right: 0.35rem;
 }
 
@@ -269,7 +332,7 @@ a:focus-visible {
   height: 7px;
   background: var(--red);
   margin-left: 0.4rem;
-  animation: pulse-dot 1s steps(2, start) infinite;
+  animation: pulse-dot 1.4s ease-in-out infinite;
 }
 
 .nav-tab.active .nav-live-dot {
@@ -277,16 +340,28 @@ a:focus-visible {
 }
 
 @keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
 
-/* Global SFX Controls in Header */
+/* Global SFX & Accessibility Controls in Header */
+.utility-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
 .sfx-bar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0.6rem;
+  gap: 0.45rem;
+  padding: 0.25rem 0.5rem;
   background: var(--bg-coal);
   border: 1px solid var(--line-strong);
 }
@@ -296,18 +371,29 @@ a:focus-visible {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--bone);
-  padding: 0.2rem 0.45rem;
+  min-height: 34px;
+  padding: 0.25rem 0.55rem;
   border: 1px solid var(--line-strong);
   background: var(--bg-panel);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
 }
 
 .sfx-mute-btn.muted {
-  color: var(--red);
+  color: var(--red-bright);
   border-color: var(--red);
 }
 
+.sfx-mute-btn.active-toggle {
+  background: var(--yellow);
+  color: #070709;
+  border-color: var(--yellow);
+}
+
 .sfx-slider {
-  width: 68px;
+  width: 64px;
   accent-color: var(--yellow);
   cursor: pointer;
 }
@@ -318,7 +404,8 @@ a:focus-visible {
   width: 100%;
   max-width: 1380px;
   margin: 0 auto;
-  padding: 2rem 1.25rem 6.5rem;
+  padding: 1.85rem 1.25rem 7rem;
+  min-width: 0;
 }
 
 /* Brutalist Editorial Buttons */
@@ -326,28 +413,36 @@ a:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   font-family: var(--font-arcade);
   font-weight: 700;
-  font-size: 0.95rem;
-  letter-spacing: 0.08em;
+  font-size: 0.92rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 0.78rem 1.4rem;
+  min-height: 44px;
+  padding: 0.68rem 1.25rem;
   border: 2px solid var(--bone);
   background: var(--bg-panel);
   color: var(--bone);
+  text-align: center;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
   user-select: none;
+  max-width: 100%;
 }
 
-.btn-brutal:hover {
+.btn-brutal:hover:not(:disabled) {
   transform: translate(-2px, -2px);
   box-shadow: 4px 4px 0 var(--yellow);
 }
 
-.btn-brutal:active {
+.btn-brutal:active:not(:disabled) {
   transform: translate(1px, 1px);
   box-shadow: 1px 1px 0 var(--yellow);
+}
+
+.btn-brutal:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-brutal.primary {
@@ -357,7 +452,7 @@ a:focus-visible {
   box-shadow: 4px 4px 0 var(--yellow);
 }
 
-.btn-brutal.primary:hover {
+.btn-brutal.primary:hover:not(:disabled) {
   background: var(--red-bright);
   transform: translate(-3px, -3px);
   box-shadow: 6px 6px 0 var(--yellow);
@@ -370,56 +465,60 @@ a:focus-visible {
   box-shadow: 4px 4px 0 var(--red);
 }
 
-.btn-brutal.yellow:hover {
+.btn-brutal.yellow:hover:not(:disabled) {
   transform: translate(-3px, -3px);
   box-shadow: 6px 6px 0 var(--red);
 }
 
 .btn-brutal.small {
-  padding: 0.45rem 0.85rem;
-  font-size: 0.8rem;
+  min-height: 38px;
+  padding: 0.42rem 0.82rem;
+  font-size: 0.78rem;
 }
 
 /* Section Editorial Kicker */
 .kicker-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: clamp(0.68rem, 1.4vw, 0.75rem);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.09em;
   color: var(--yellow);
   background: rgba(255, 208, 0, 0.09);
   border-left: 3px solid var(--red);
   padding: 0.3rem 0.65rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.85rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
-/* HERO / UNIVERSO SECTION */
+/* HERO / UNIVERSO SECTION — Strict minmax(0, ...) so no column ever clips or overflows */
 .universo-grid {
   display: grid;
-  grid-template-columns: 1.25fr 0.75fr;
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 1.75rem;
   align-items: stretch;
-  margin-bottom: 3rem;
+  margin-bottom: 2.5rem;
 }
 
 .hero-manifesto {
   background: var(--bg-coal);
   border: 2px solid var(--line-strong);
-  padding: 2.5rem;
+  padding: clamp(1.25rem, 3vw, 2.35rem);
   position: relative;
-  overflow: hidden;
-  box-shadow: 8px 8px 0 var(--red);
-  animation: hero-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  min-width: 0;
+  box-shadow: 6px 6px 0 var(--red);
+  animation: hero-enter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes hero-enter {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -431,7 +530,7 @@ a:focus-visible {
   position: absolute;
   top: 0;
   right: 0;
-  width: 140px;
+  width: min(130px, 40%);
   height: 8px;
   background: repeating-linear-gradient(
     -45deg,
@@ -445,41 +544,45 @@ a:focus-visible {
 .hero-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(2.5rem, 6vw, 4.9rem);
-  line-height: 0.94;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.42rem, 3.35vw, 3.35rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   margin-bottom: 1.1rem;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .hero-title .stroke-red {
-  color: var(--red);
+  color: var(--red-bright);
 }
 
 .hero-title .stroke-yellow {
   color: var(--yellow);
   display: block;
+  margin-top: 0.1rem;
 }
 
 .hero-lead {
-  font-size: 1.08rem;
+  font-size: clamp(0.95rem, 1.4vw, 1.06rem);
   color: var(--bone);
-  max-width: 58ch;
-  margin-bottom: 1.4rem;
+  max-width: 60ch;
+  margin-bottom: 1.3rem;
 }
 
 .hero-quote-box {
-  margin: 1.35rem 0 1.75rem;
-  padding: 0.9rem 1.15rem;
+  margin: 1.25rem 0 1.6rem;
+  padding: 0.9rem 1.1rem;
   background: var(--bg-panel);
   border-left: 4px solid var(--yellow);
   font-family: var(--font-mono);
-  font-size: 0.88rem;
+  font-size: clamp(0.8rem, 1.2vw, 0.88rem);
+  overflow-wrap: break-word;
 }
 
 .hero-quote-box cite {
   display: block;
-  margin-top: 0.3rem;
+  margin-top: 0.35rem;
   font-style: normal;
   font-size: 0.74rem;
   color: var(--ash);
@@ -488,21 +591,23 @@ a:focus-visible {
 .hero-cta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.9rem;
+  gap: 0.8rem;
 }
 
 /* Right dossier column on Universo */
 .hero-dossier {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.2rem;
+  min-width: 0;
 }
 
 .dossier-block {
   background: var(--bg-panel);
   border: 2px solid var(--line-strong);
-  padding: 1.4rem;
+  padding: clamp(1.05rem, 2.2vw, 1.4rem);
   position: relative;
+  min-width: 0;
 }
 
 .dossier-block.accent-yellow {
@@ -514,67 +619,72 @@ a:focus-visible {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--ash);
   margin-bottom: 0.55rem;
+  overflow-wrap: anywhere;
 }
 
 .dossier-stat-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
   margin-top: 0.6rem;
 }
 
 .stat-cell {
   background: var(--bg-coal);
   border: 1px solid var(--line-strong);
-  padding: 0.65rem;
+  padding: 0.6rem 0.5rem;
+  min-width: 0;
 }
 
 .stat-val {
   font-family: var(--font-arcade);
-  font-size: 1.55rem;
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
   font-weight: 700;
   color: var(--yellow);
-  line-height: 1;
+  line-height: 1.05;
 }
 
 .stat-key {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   color: var(--ash);
   margin-top: 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 .universo-portals {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 0.9fr;
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: 1.2rem;
 }
 
 .portal-strip {
   background: var(--bg-coal);
   border: 2px solid var(--line-strong);
-  padding: 1.5rem;
+  padding: clamp(1.15rem, 2.2vw, 1.5rem);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 1rem;
   text-align: left;
+  min-width: 0;
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
 .portal-strip:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   border-color: var(--yellow);
 }
 
 .portal-strip h3 {
   font-family: var(--font-arcade);
-  font-size: 1.35rem;
+  font-size: clamp(1.15rem, 1.8vw, 1.35rem);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  margin-bottom: 0.35rem;
 }
 
 .portal-strip p {
@@ -582,27 +692,29 @@ a:focus-visible {
   color: var(--ash);
 }
 
-/* ARCADE EDITORIAL SHOWCASE (Asymmetric, anti-card-grid!) */
+/* ARCADE EDITORIAL SHOWCASE */
 .arcade-header-banner {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.25rem;
   align-items: end;
-  padding-bottom: 1.5rem;
-  margin-bottom: 2rem;
+  padding-bottom: 1.35rem;
+  margin-bottom: 1.75rem;
   border-bottom: 2px solid var(--line-strong);
 }
 
 .arcade-headline {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(2.1rem, 4.8vw, 3.8rem);
-  line-height: 0.95;
+  font-size: clamp(1.65rem, 3.6vw, 3.25rem);
+  line-height: 1.02;
   text-transform: uppercase;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .arcade-headline span {
-  color: var(--red);
+  color: var(--red-bright);
 }
 
 .arcade-filter-bar {
@@ -616,10 +728,19 @@ a:focus-visible {
   font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
-  padding: 0.4rem 0.75rem;
+  min-height: 38px;
+  padding: 0.4rem 0.78rem;
   border: 1px solid var(--line-strong);
   background: var(--bg-coal);
   color: var(--ash);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filter-chip:hover {
+  border-color: var(--bone);
+  color: var(--bone);
 }
 
 .filter-chip.active {
@@ -631,7 +752,7 @@ a:focus-visible {
 /* Asymmetric Magazine Mosaic for the 10 Games */
 .arcade-mosaic {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1.15rem;
 }
 
@@ -639,15 +760,15 @@ a:focus-visible {
   position: relative;
   background: var(--bg-coal);
   border: 2px solid var(--line-strong);
-  padding: 1.4rem;
+  padding: clamp(1.1rem, 2vw, 1.4rem);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1.1rem;
+  gap: 1rem;
   text-align: left;
+  min-width: 0;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-  overflow: hidden;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
 }
 
 .game-poster.size-hero {
@@ -683,15 +804,16 @@ a:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 0.75rem;
+  gap: 0.6rem;
+  flex-wrap: wrap;
 }
 
 .poster-index {
   font-family: var(--font-arcade);
-  font-size: 2.1rem;
+  font-size: 1.95rem;
   font-weight: 700;
   line-height: 0.9;
-  color: rgba(243, 239, 230, 0.16);
+  color: rgba(243, 239, 230, 0.2);
 }
 
 .game-poster:hover .poster-index {
@@ -700,7 +822,7 @@ a:focus-visible {
 
 .poster-badges {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.35rem;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
@@ -710,7 +832,7 @@ a:focus-visible {
   font-size: 0.66rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   padding: 0.18rem 0.48rem;
   border: 1px solid var(--line-strong);
   background: var(--bg-panel);
@@ -722,6 +844,11 @@ a:focus-visible {
   color: var(--yellow);
 }
 
+.badge-pill.online {
+  border-color: #4ade80;
+  color: #4ade80;
+}
+
 .badge-pill.played {
   border-color: var(--red);
   color: var(--red-bright);
@@ -730,23 +857,24 @@ a:focus-visible {
 .poster-title {
   font-family: var(--font-arcade);
   font-weight: 700;
-  font-size: 1.55rem;
+  font-size: clamp(1.22rem, 2vw, 1.5rem);
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  margin-bottom: 0.25rem;
+  margin: 0.4rem 0 0.2rem;
+  overflow-wrap: break-word;
 }
 
 .game-poster.size-hero .poster-title {
-  font-size: 2.1rem;
+  font-size: clamp(1.4rem, 2.5vw, 1.95rem);
 }
 
 .poster-sub {
   font-family: var(--font-mono);
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   color: var(--yellow);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 0.55rem;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.5rem;
 }
 
 .poster-desc {
@@ -758,11 +886,12 @@ a:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding-top: 0.85rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.8rem;
   border-top: 1px dashed var(--line-strong);
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 .poster-record strong {
@@ -773,7 +902,7 @@ a:focus-visible {
   font-family: var(--font-arcade);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--red-bright);
 }
 
@@ -785,8 +914,8 @@ a:focus-visible {
 .cabinet-wrapper {
   background: var(--bg-coal);
   border: 2px solid var(--line-strong);
-  box-shadow: 8px 8px 0 var(--red);
-  animation: hero-enter 0.25s ease;
+  box-shadow: 6px 6px 0 var(--red);
+  max-width: 100%;
 }
 
 .cabinet-topbar {
@@ -794,8 +923,8 @@ a:focus-visible {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.8rem;
-  padding: 0.9rem 1.25rem;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
   background: var(--bg-panel);
   border-bottom: 2px solid var(--line-strong);
 }
@@ -803,41 +932,43 @@ a:focus-visible {
 .cabinet-title-group {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .cabinet-title-group h2 {
   font-family: var(--font-arcade);
-  font-size: 1.4rem;
+  font-size: clamp(1.08rem, 2vw, 1.38rem);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .cabinet-hud-metrics {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
 }
 
 .hud-box {
   background: var(--bg-void);
   border: 1px solid var(--line-strong);
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem 0.68rem;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 .hud-box strong {
   color: var(--yellow);
-  font-size: 0.98rem;
-  margin-left: 0.4rem;
+  font-size: 0.94rem;
+  margin-left: 0.35rem;
 }
 
 .cabinet-body {
   display: grid;
-  grid-template-columns: 1fr 300px;
-  min-height: 540px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 290px);
+  min-height: 520px;
 }
 
 .cabinet-stage {
@@ -846,35 +977,35 @@ a:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
-  background:
-    radial-gradient(circle at center, #13131a 0%, #070709 100%);
-  overflow: hidden;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  background: radial-gradient(circle at center, #13131a 0%, #070709 100%);
+  min-width: 0;
 }
 
 .cabinet-sidebar {
   border-left: 2px solid var(--line-strong);
   background: var(--bg-panel);
-  padding: 1.25rem;
+  padding: 1.15rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: 1.15rem;
+  min-width: 0;
 }
 
 .sidebar-section h4 {
   font-family: var(--font-mono);
   font-size: 0.74rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--yellow);
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.45rem;
 }
 
 .sidebar-section p {
   font-size: 0.86rem;
   color: var(--ash);
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.6rem;
 }
 
 .cabinet-actions {
@@ -883,11 +1014,13 @@ a:focus-visible {
   gap: 0.55rem;
 }
 
-/* Game Stage Overlay (Start / Pause / Win / Game Over) */
+/* Game Stage Frame & Overlay */
 .stage-frame-box {
   position: relative;
-  min-width: min(100%, 380px);
-  min-height: 340px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 320px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -896,29 +1029,29 @@ a:focus-visible {
 .stage-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(7, 7, 9, 0.9);
+  background: rgba(7, 7, 9, 0.92);
   backdrop-filter: blur(4px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 0.85rem;
   text-align: center;
   z-index: 15;
 }
 
 .overlay-card {
-  max-width: 420px;
+  max-width: 410px;
   width: 100%;
   background: var(--bg-coal);
   border: 2px solid var(--yellow);
-  box-shadow: 6px 6px 0 var(--red);
-  padding: 1.35rem 1.25rem;
+  box-shadow: 5px 5px 0 var(--red);
+  padding: clamp(1rem, 2.5vw, 1.4rem);
 }
 
 .overlay-card h3 {
   font-family: var(--font-arcade);
-  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  font-size: clamp(1.2rem, 3.5vw, 1.68rem);
   text-transform: uppercase;
   margin-bottom: 0.45rem;
 }
@@ -926,47 +1059,71 @@ a:focus-visible {
 .overlay-card p {
   font-size: 0.88rem;
   color: var(--ash);
-  margin-bottom: 0.95rem;
+  margin-bottom: 0.9rem;
+}
+
+/* Focusable Keyboard Game Zone */
+.focus-game-zone {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  outline: none;
+}
+
+.focus-status-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.25rem 0.6rem;
+  margin-bottom: 0.55rem;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-void);
+  color: var(--ash);
+}
+
+.focus-status-pill.focused {
+  border-color: var(--yellow);
+  color: var(--yellow);
 }
 
 /* Touch D-Pad / Controls for Mobile & Tablet */
 .touch-controls {
-  margin-top: 1rem;
+  margin-top: 0.9rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.45rem;
   user-select: none;
   touch-action: manipulation;
+  max-width: 100%;
 }
 
 .touch-row {
   display: flex;
   gap: 0.45rem;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .touch-btn {
-  min-width: 56px;
+  min-width: 54px;
   min-height: 48px;
-  padding: 0.5rem 0.85rem;
+  padding: 0.48rem 0.8rem;
   background: var(--bg-panel);
   border: 2px solid var(--line-strong);
   color: var(--bone);
   font-family: var(--font-arcade);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  active-background: var(--red);
   touch-action: manipulation;
 }
 
 .touch-btn:active {
   background: var(--red);
   border-color: var(--yellow);
-  transform: scale(0.96);
 }
 
 .touch-btn.wide {
@@ -987,30 +1144,32 @@ a:focus-visible {
 /* RZERO RADIO SECTION */
 .radio-deck-layout {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 1.75rem;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 1.5rem;
   align-items: start;
 }
 
 .radio-tuner-unit {
   background: var(--bg-coal);
   border: 2px solid var(--line-strong);
-  box-shadow: 8px 8px 0 var(--red);
-  padding: 1.75rem;
+  box-shadow: 6px 6px 0 var(--red);
+  padding: clamp(1.1rem, 2.5vw, 1.65rem);
+  min-width: 0;
 }
 
 .tuner-screen {
   background: #050507;
   border: 2px solid var(--line-strong);
-  padding: 1.25rem;
-  margin-bottom: 1.35rem;
+  padding: clamp(0.95rem, 2vw, 1.25rem);
+  margin-bottom: 1.2rem;
   position: relative;
+  min-width: 0;
 }
 
 .tuner-freq-row {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.65rem;
@@ -1018,17 +1177,18 @@ a:focus-visible {
 
 .tuner-freq {
   font-family: var(--font-mono);
-  font-size: 2.1rem;
+  font-size: clamp(1.15rem, 2.2vw, 1.6rem);
   font-weight: 700;
   color: var(--yellow);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
 }
 
 .tuner-status-tag {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 0.22rem 0.55rem;
+  padding: 0.25rem 0.55rem;
   text-transform: uppercase;
   border: 1px solid var(--line-strong);
 }
@@ -1052,27 +1212,29 @@ a:focus-visible {
 
 .tuner-station-title {
   font-family: var(--font-arcade);
-  font-size: 1.65rem;
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
   text-transform: uppercase;
   margin-bottom: 0.2rem;
+  overflow-wrap: break-word;
 }
 
 .tuner-location {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--red-bright);
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.55rem;
+  overflow-wrap: break-word;
 }
 
 .tuner-desc {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   color: var(--ash);
-  margin-bottom: 1rem;
+  margin-bottom: 0.95rem;
 }
 
 .eq-canvas {
   width: 100%;
-  height: 76px;
+  height: 74px;
   background: #08080c;
   border: 1px solid #1e1e28;
   display: block;
@@ -1081,27 +1243,27 @@ a:focus-visible {
 .tuner-controls-row {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
 }
 
 .radio-vol-group {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 .radio-vol-group input[type='range'] {
-  width: 100px;
+  width: 92px;
   accent-color: var(--red);
 }
 
 .radio-alert-box {
   margin-top: 1rem;
-  padding: 0.95rem 1.1rem;
+  padding: 0.95rem 1.05rem;
   background: rgba(255, 208, 0, 0.08);
   border-left: 4px solid var(--yellow);
   font-size: 0.88rem;
@@ -1110,22 +1272,23 @@ a:focus-visible {
 .radio-station-rack {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: 0.7rem;
+  min-width: 0;
 }
 
 .station-slot {
   background: var(--bg-coal);
   border: 2px solid var(--line-strong);
-  padding: 1rem 1.15rem;
+  padding: 0.9rem 1.05rem;
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.3rem;
+  min-width: 0;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
 .station-slot:hover {
-  transform: translateX(-3px);
   border-color: var(--ash);
 }
 
@@ -1139,41 +1302,44 @@ a:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.73rem;
+  font-size: 0.71rem;
   color: var(--yellow);
 }
 
 .station-slot-name {
   font-family: var(--font-arcade);
-  font-size: 1.18rem;
+  font-size: 1.1rem;
   font-weight: 700;
   text-transform: uppercase;
+  overflow-wrap: break-word;
 }
 
 .station-slot-meta {
-  font-size: 0.82rem;
+  font-size: 0.81rem;
   color: var(--ash);
 }
 
 /* PERSISTENT MINI-PLAYER BAR */
 .mini-radio-dock {
   position: fixed;
-  bottom: 14px;
-  right: 14px;
+  bottom: 12px;
+  right: 12px;
   z-index: 70;
-  background: rgba(15, 15, 19, 0.97);
+  background: rgba(15, 15, 19, 0.98);
   border: 2px solid var(--yellow);
-  box-shadow: 5px 5px 0 var(--red);
-  padding: 0.6rem 0.9rem;
+  box-shadow: 4px 4px 0 var(--red);
+  padding: 0.55rem 0.8rem;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  max-width: calc(100vw - 28px);
+  gap: 0.55rem;
+  max-width: calc(100vw - 24px);
 }
 
 .mini-radio-dock.minimized {
-  padding: 0.45rem 0.7rem;
+  padding: 0.42rem 0.65rem;
 }
 
 .mini-eq-bars {
@@ -1181,28 +1347,34 @@ a:focus-visible {
   align-items: flex-end;
   gap: 2px;
   height: 16px;
+  flex-shrink: 0;
 }
 
 .mini-eq-bars span {
   width: 3px;
   background: var(--red);
-  height: 4px;
+  height: 5px;
 }
 
 .mini-eq-bars.playing span:nth-child(1) {
-  animation: eq-bounce 0.55s ease-in-out infinite;
+  animation: eq-bounce 0.7s ease-in-out infinite;
 }
 .mini-eq-bars.playing span:nth-child(2) {
-  animation: eq-bounce 0.42s ease-in-out 0.1s infinite;
+  animation: eq-bounce 0.55s ease-in-out 0.12s infinite;
   background: var(--yellow);
 }
 .mini-eq-bars.playing span:nth-child(3) {
-  animation: eq-bounce 0.65s ease-in-out 0.2s infinite;
+  animation: eq-bounce 0.8s ease-in-out 0.24s infinite;
 }
 
 @keyframes eq-bounce {
-  0%, 100% { height: 4px; }
-  50% { height: 16px; }
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 15px;
+  }
 }
 
 .mini-radio-info {
@@ -1210,35 +1382,39 @@ a:focus-visible {
   flex-direction: column;
   line-height: 1.15;
   min-width: 0;
+  flex: 1;
 }
 
 .mini-radio-name {
   font-family: var(--font-arcade);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 175px;
+  max-width: 170px;
 }
 
 .mini-radio-freq {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   color: var(--yellow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ACHIEVEMENT TOAST */
 .achievement-toast {
   position: fixed;
-  top: 96px;
-  right: 16px;
+  top: 98px;
+  right: 14px;
   z-index: 90;
   background: var(--bg-coal);
   border: 2px solid var(--yellow);
-  box-shadow: 6px 6px 0 var(--red);
-  padding: 0.85rem 1.15rem;
-  max-width: 330px;
+  box-shadow: 5px 5px 0 var(--red);
+  padding: 0.85rem 1.1rem;
+  max-width: min(330px, calc(100vw - 28px));
   pointer-events: none;
   animation: toast-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1246,7 +1422,7 @@ a:focus-visible {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateX(30px);
+    transform: translateX(24px);
   }
   to {
     opacity: 1;
@@ -1254,11 +1430,11 @@ a:focus-visible {
   }
 }
 
-/* GALERIA & SKETCHPAD */
+/* GALERIA, WALLPAPERS & SKETCHPAD */
 .galeria-triptych {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.2rem;
   margin-bottom: 2.5rem;
 }
 
@@ -1268,7 +1444,8 @@ a:focus-visible {
   padding: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .biome-frame.active {
@@ -1276,47 +1453,128 @@ a:focus-visible {
   box-shadow: 5px 5px 0 var(--red);
 }
 
-.sketch-studio {
-  display: grid;
-  grid-template-columns: 1fr 310px;
-  gap: 1.5rem;
+.wallpapers-section {
   background: var(--bg-coal);
   border: 2px solid var(--line-strong);
-  padding: 1.5rem;
-  box-shadow: 8px 8px 0 var(--yellow);
+  box-shadow: 6px 6px 0 var(--red);
+  padding: clamp(1.15rem, 2.5vw, 1.75rem);
+  margin-bottom: 2.5rem;
+  min-width: 0;
+}
+
+.wallpapers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+  margin-top: 1.15rem;
+}
+
+.wallpaper-card {
+  background: var(--bg-panel);
+  border: 2px solid var(--line-strong);
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.wallpaper-card:hover {
+  border-color: var(--yellow);
+}
+
+.wallpaper-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(5, 5, 8, 0.92);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.wallpaper-modal {
+  background: var(--bg-coal);
+  border: 2px solid var(--yellow);
+  box-shadow: 6px 6px 0 var(--red);
+  max-width: 960px;
+  width: 100%;
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.sketch-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 1.4rem;
+  background: var(--bg-coal);
+  border: 2px solid var(--line-strong);
+  padding: clamp(1.1rem, 2.5vw, 1.5rem);
+  box-shadow: 6px 6px 0 var(--yellow);
+  min-width: 0;
 }
 
 /* MENSAGEM SECTION */
 .letter-layout {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  gap: 1.75rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 1.5rem;
 }
 
 .editorial-letter {
   background: var(--bg-coal);
   border: 2px solid var(--bone);
-  box-shadow: 8px 8px 0 var(--red);
-  padding: 2.25rem;
+  box-shadow: 6px 6px 0 var(--red);
+  padding: clamp(1.25rem, 3vw, 2.2rem);
+  min-width: 0;
 }
 
 .editorial-letter p {
   margin-bottom: 1.05rem;
-  font-size: 1.02rem;
+  font-size: 1rem;
+}
+
+/* ONLINE MULTIPLAYER PANEL */
+.online-lobby-box {
+  width: 100%;
+  max-width: 520px;
+  background: var(--bg-panel);
+  border: 2px solid var(--line-strong);
+  padding: 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.room-code-badge {
+  font-family: var(--font-mono);
+  font-size: clamp(1.25rem, 3.5vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--yellow);
+  background: var(--bg-void);
+  border: 2px dashed var(--yellow);
+  padding: 0.5rem 0.9rem;
+  display: inline-block;
+  margin: 0.5rem 0;
+  user-select: all;
 }
 
 /* RESPONSIVE BREAKPOINTS */
-@media (max-width: 1024px) {
+@media (max-width: 1120px) {
   .universo-grid,
   .universo-portals,
   .radio-deck-layout,
   .sketch-studio,
   .letter-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cabinet-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cabinet-sidebar {
@@ -1331,12 +1589,13 @@ a:focus-visible {
     grid-column: span 6;
   }
 
-  .galeria-triptych {
-    grid-template-columns: 1fr;
+  .galeria-triptych,
+  .wallpapers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 720px) {
   .site-header-inner {
     padding: 0.6rem 0.85rem;
   }
@@ -1345,25 +1604,25 @@ a:focus-visible {
     width: 100%;
     overflow-x: auto;
     flex-wrap: nowrap;
-    padding-bottom: 2px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
   }
 
   .nav-tab {
     font-size: 0.78rem;
     padding: 0.42rem 0.68rem;
     white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .page-shell {
-    padding: 1.25rem 0.85rem 8.5rem;
+    padding: 1.15rem 0.8rem 8.5rem;
   }
 
-  .hero-manifesto {
-    padding: 1.4rem;
-  }
-
-  .arcade-mosaic {
-    grid-template-columns: 1fr;
+  .arcade-mosaic,
+  .galeria-triptych,
+  .wallpapers-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .game-poster.size-hero,
@@ -1374,6 +1633,30 @@ a:focus-visible {
   }
 
   .arcade-header-banner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dossier-stat-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .radio-vol-group {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .radio-vol-group input[type='range'] {
+    flex: 1;
+  }
+
+  .mini-radio-dock:not(.minimized) {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    max-width: calc(100vw - 20px);
+  }
+
+  .mini-radio-name {
+    max-width: 130px;
   }
 }

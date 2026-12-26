@@ -6,6 +6,7 @@ import {
   saveSketchToStore,
 } from '../utils/storage';
 import { sfx } from '../utils/sfx';
+import { WallpapersGallery } from './WallpapersGallery';
 
 type BiomeKey = 'parque' | 'praia' | 'deserto';
 
@@ -30,7 +31,10 @@ const BIOMES: { key: BiomeKey; code: string; title: string; caption: string }[] 
   },
 ];
 
-const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
+const BiomeCanvas: React.FC<{ biome: BiomeKey; reducedMotion?: boolean }> = ({
+  biome,
+  reducedMotion = false,
+}) => {
   const ref = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -47,19 +51,16 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
       ctx.fillRect(0, 0, w, h);
 
       if (biome === 'parque') {
-        // Stars + Park lantern + Trees + Fireflies
         ctx.fillStyle = '#140b10';
         ctx.fillRect(0, 0, w, h * 0.72);
-        // Moon
         ctx.fillStyle = '#FFD000';
         ctx.beginPath();
         ctx.arc(w * 0.8, h * 0.24, 18, 0, Math.PI * 2);
         ctx.fill();
 
-        // Distant trees silhouette
         for (let i = 0; i < 7; i++) {
           const tx = 28 + i * 48;
-          const sway = Math.sin(t * 0.0018 + i) * 3;
+          const sway = reducedMotion ? 0 : Math.sin(t * 0.0014 + i) * 2.5;
           ctx.fillStyle = i % 2 === 0 ? '#1c1216' : '#261318';
           ctx.beginPath();
           ctx.moveTo(tx + sway, h * 0.28 + (i % 3) * 10);
@@ -69,13 +70,11 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
           ctx.fill();
         }
 
-        // Ground path
         ctx.fillStyle = '#0d0d11';
         ctx.fillRect(0, h * 0.72, w, h * 0.28);
         ctx.fillStyle = '#E62429';
         ctx.fillRect(0, h * 0.72, w, 2);
 
-        // Lamp post & bench
         ctx.fillStyle = '#F3EFE6';
         ctx.fillRect(88, h * 0.42, 3, h * 0.3);
         ctx.fillStyle = '#FFD000';
@@ -93,22 +92,18 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
         ctx.fillRect(108, h * 0.69, 4, 6);
         ctx.fillRect(132, h * 0.69, 4, 6);
 
-        // Fireflies
-        for (let f = 0; f < 14; f++) {
-          const fx = ((f * 67 + t * 0.02) % (w - 20)) + 10;
-          const fy = h * 0.36 + Math.sin(t * 0.003 + f * 1.9) * 28;
-          const alpha = 0.35 + (Math.sin(t * 0.007 + f) * 0.5 + 0.5) * 0.65;
-          ctx.fillStyle = `rgba(255, 208, 0, ${alpha.toFixed(2)})`;
+        for (let f = 0; f < 12; f++) {
+          const fx = ((f * 67 + (reducedMotion ? 0 : t * 0.014)) % (w - 20)) + 10;
+          const fy = h * 0.38 + Math.sin((reducedMotion ? 1 : t * 0.002) + f * 1.9) * 24;
+          ctx.fillStyle = 'rgba(255, 208, 0, 0.8)';
           ctx.fillRect(fx, fy, 3, 3);
         }
       } else if (biome === 'praia') {
-        // Sky gradient bands in strict palette
         ctx.fillStyle = '#0a080d';
         ctx.fillRect(0, 0, w, h * 0.55);
         ctx.fillStyle = '#240b11';
         ctx.fillRect(0, h * 0.38, w, h * 0.17);
 
-        // Setting crimson/amber sun on horizon
         ctx.fillStyle = '#E62429';
         ctx.beginPath();
         ctx.arc(w * 0.5, h * 0.54, 34, Math.PI, 0);
@@ -118,18 +113,16 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
         ctx.arc(w * 0.5, h * 0.54, 21, Math.PI, 0);
         ctx.fill();
 
-        // Ocean & shimmering reflection bars
         ctx.fillStyle = '#0b0b10';
         ctx.fillRect(0, h * 0.54, w, h * 0.3);
         for (let row = 0; row < 9; row++) {
           const ry = h * 0.56 + row * 6;
-          const rw = 52 - row * 4 + Math.sin(t * 0.004 + row) * 10;
-          const rx = w * 0.5 - rw / 2 + Math.cos(t * 0.003 + row * 1.3) * 6;
+          const rw = 52 - row * 4 + (reducedMotion ? 0 : Math.sin(t * 0.003 + row) * 8);
+          const rx = w * 0.5 - rw / 2;
           ctx.fillStyle = row % 2 === 0 ? '#FFD000' : '#E62429';
           ctx.fillRect(rx, ry, Math.max(8, rw), 2);
         }
 
-        // Sand shore + palm silhouette
         ctx.fillStyle = '#151214';
         ctx.beginPath();
         ctx.moveTo(0, h * 0.8);
@@ -138,28 +131,10 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
         ctx.lineTo(0, h);
         ctx.closePath();
         ctx.fill();
-
-        // Palm silhouette left
-        ctx.strokeStyle = '#050507';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(42, h);
-        ctx.quadraticCurveTo(54, h * 0.55, 74, h * 0.32);
-        ctx.stroke();
-        for (let leaf = 0; leaf < 5; leaf++) {
-          const ang = -0.6 + leaf * 0.55 + Math.sin(t * 0.002 + leaf) * 0.04;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(74, h * 0.32);
-          ctx.lineTo(74 + Math.cos(ang) * 34, h * 0.32 + Math.sin(ang) * 20 + 8);
-          ctx.stroke();
-        }
       } else {
-        // Fictional Desert: Twin suns, monoliths, sweeping red & amber dunes
         ctx.fillStyle = '#09070a';
         ctx.fillRect(0, 0, w, h);
 
-        // Twin fictional suns
         ctx.fillStyle = '#E62429';
         ctx.beginPath();
         ctx.arc(w * 0.34, h * 0.28, 22, 0, Math.PI * 2);
@@ -170,8 +145,7 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
         ctx.arc(w * 0.46, h * 0.22, 11, 0, Math.PI * 2);
         ctx.fill();
 
-        // Floating sci-fi monolith
-        const floatY = Math.sin(t * 0.0025) * 5;
+        const floatY = reducedMotion ? 0 : Math.sin(t * 0.002) * 4;
         ctx.fillStyle = '#14141b';
         ctx.strokeStyle = '#FFD000';
         ctx.lineWidth = 1.5;
@@ -184,7 +158,6 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
         ctx.fill();
         ctx.stroke();
 
-        // Back dune
         ctx.fillStyle = '#4a1116';
         ctx.beginPath();
         ctx.moveTo(0, h * 0.68);
@@ -195,7 +168,6 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
         ctx.closePath();
         ctx.fill();
 
-        // Front dune
         ctx.fillStyle = '#E62429';
         ctx.beginPath();
         ctx.moveTo(0, h * 0.8);
@@ -204,22 +176,19 @@ const BiomeCanvas: React.FC<{ biome: BiomeKey }> = ({ biome }) => {
         ctx.lineTo(0, h);
         ctx.closePath();
         ctx.fill();
-
-        // Blowing amber sand particles
-        for (let p = 0; p < 18; p++) {
-          const px = ((p * 43 + t * 0.09) % w);
-          const py = h * 0.58 + (p % 6) * 11;
-          ctx.fillStyle = '#FFD000';
-          ctx.fillRect(px, py, 3, 1.5);
-        }
       }
 
-      anim = requestAnimationFrame(draw);
+      if (!reducedMotion) {
+        anim = requestAnimationFrame(draw);
+      }
     };
 
-    anim = requestAnimationFrame(draw);
+    draw(0);
+    if (!reducedMotion) {
+      anim = requestAnimationFrame(draw);
+    }
     return () => cancelAnimationFrame(anim);
-  }, [biome]);
+  }, [biome, reducedMotion]);
 
   return (
     <canvas
@@ -236,12 +205,13 @@ const PALETTE = [
   { label: 'Vermelho', hex: '#E62429' },
   { label: 'Amarelo', hex: '#FFD000' },
   { label: 'Marfim', hex: '#F3EFE6' },
-  { label: 'Borracha / Preto', hex: '#070709' },
+  { label: 'Borracha', hex: '#070709' },
 ];
 
 export const GaleriaSection: React.FC<{
   onUnlockAchievement: (id: string) => void;
-}> = ({ onUnlockAchievement }) => {
+  reducedMotion?: boolean;
+}> = ({ onUnlockAchievement, reducedMotion = false }) => {
   const [selectedBiome, setSelectedBiome] = useState<BiomeKey>('deserto');
   const [brushColor, setBrushColor] = useState<string>('#E62429');
   const [brushSize, setBrushSize] = useState<number>(5);
@@ -352,20 +322,21 @@ export const GaleriaSection: React.FC<{
   };
 
   return (
-    <section aria-label="Galeria e Caderno de Desenho RZERO">
+    <section aria-label="Galeria, Wallpapers e Caderno de Desenho RZERO">
       <div className="arcade-header-banner">
         <div>
-          <span className="kicker-tag">PAISAGENS FAVORITAS &amp; MESA DE TRAÇO</span>
+          <span className="kicker-tag">PAISAGENS FAVORITAS, WALLPAPERS &amp; MESA DE TRAÇO</span>
           <h1 className="arcade-headline">
             GALERIA <span>RZERO</span>
           </h1>
         </div>
-        <p style={{ maxWidth: '430px', color: 'var(--ash)', fontSize: '0.9rem' }}>
-          Três janelas em tempo real para os cenários favoritos do Rzero — parques, praias e
-          desertos na ficção — seguidas de um caderno de desenho livre na paleta oficial.
+        <p style={{ maxWidth: '460px', color: 'var(--ash)', fontSize: '0.9rem' }}>
+          Janelas para parques, praias e desertos na ficção, seguidas da coleção de{' '}
+          <strong>Wallpapers RZERO</strong> (Desktop e Celular) e do caderno de desenho livre.
         </p>
       </div>
 
+      {/* Original Triptych Preserved */}
       <div className="galeria-triptych">
         {BIOMES.map((b) => (
           <div
@@ -382,15 +353,19 @@ export const GaleriaSection: React.FC<{
             >
               {b.code}
             </div>
-            <BiomeCanvas biome={b.key} />
+            <BiomeCanvas biome={b.key} reducedMotion={reducedMotion} />
             <h3 style={{ fontFamily: 'var(--font-arcade)', fontSize: '1.15rem' }}>{b.title}</h3>
             <p style={{ fontSize: '0.84rem', color: 'var(--ash)' }}>{b.caption}</p>
           </div>
         ))}
       </div>
 
+      {/* Dedicated Subdivision: WALLPAPERS RZERO */}
+      <WallpapersGallery onUnlockAchievement={onUnlockAchievement} />
+
+      {/* Interactive Sketchpad Studio */}
       <div className="sketch-studio">
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div
             style={{
               display: 'flex',
@@ -416,9 +391,12 @@ export const GaleriaSection: React.FC<{
                     setBrushColor(c.hex);
                   }}
                   style={{
+                    minHeight: 36,
                     padding: '0.35rem 0.65rem',
                     border:
-                      brushColor === c.hex ? '2px solid var(--yellow)' : '1px solid var(--line-strong)',
+                      brushColor === c.hex
+                        ? '2px solid var(--yellow)'
+                        : '1px solid var(--line-strong)',
                     background: 'var(--bg-panel)',
                     fontFamily: 'var(--font-mono)',
                     fontSize: '0.72rem',
@@ -455,7 +433,7 @@ export const GaleriaSection: React.FC<{
           />
         </div>
 
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
           <div>
             <label
               htmlFor="sketch-title-input"
@@ -545,7 +523,7 @@ export const GaleriaSection: React.FC<{
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
                   gap: '0.5rem',
                 }}
               >
@@ -556,6 +534,7 @@ export const GaleriaSection: React.FC<{
                       border: '1px solid var(--line-strong)',
                       padding: '0.35rem',
                       background: 'var(--bg-void)',
+                      minWidth: 0,
                     }}
                   >
                     <img
@@ -584,7 +563,7 @@ export const GaleriaSection: React.FC<{
                       <button
                         type="button"
                         onClick={() => setSketches(deleteSketchFromStore(sk.id))}
-                        style={{ color: 'var(--red)' }}
+                        style={{ color: 'var(--red-bright)', padding: '0 4px' }}
                         title="Excluir rascunho"
                       >
                         ✕

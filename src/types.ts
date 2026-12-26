@@ -20,6 +20,7 @@ export interface GameMeta {
   tag: string;
   accent: 'red' | 'yellow' | 'bone';
   hasLocal2P?: boolean;
+  hasOnline2P?: boolean;
   scoreUnit: 'pts' | 'tempo' | 'nível' | 'vitórias';
   lowerIsBetter?: boolean;
   shortDesc: string;
@@ -37,7 +38,7 @@ export interface Achievement {
 
 export interface RadioStation {
   id: string;
-  freq: string;
+  channelLabel: string;
   code: string;
   name: string;
   city: string;
@@ -45,9 +46,10 @@ export interface RadioStation {
   country: string;
   category: string;
   description: string;
-  radiosBrUrl: string;
+  radiosBrUrl?: string;
   officialUrl?: string;
   streamUrls: string[];
   isSynthTape?: boolean;
+  isOptionalAnime?: boolean;
   note?: string;
 }

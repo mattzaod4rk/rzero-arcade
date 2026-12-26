@@ -7,11 +7,60 @@ interface GameProps {
 }
 
 type Phase = 'start' | 'playing' | 'paused' | 'gameover';
+type SpeedTier = 'relaxado' | 'normal' | 'desafiador';
 
 const W = 420;
 const H = 460;
-const DRONE_X = 96;
-const DRONE_R = 13;
+const DRONE_X = 94;
+const DRONE_R = 12;
+
+interface TierConfig {
+  label: string;
+  baseSpeed: number;
+  maxSpeed: number;
+  speedStep: number;
+  gravity: number;
+  flapImpulse: number;
+  gapStart: number;
+  gapMin: number;
+  pillarSpacing: number;
+}
+
+const TIERS: Record<SpeedTier, TierConfig> = {
+  relaxado: {
+    label: 'RELAXADO (PADRÃO)',
+    baseSpeed: 1.65,
+    maxSpeed: 2.15,
+    speedStep: 0.015,
+    gravity: 0.155,
+    flapImpulse: -4.15,
+    gapStart: 172,
+    gapMin: 156,
+    pillarSpacing: 265,
+  },
+  normal: {
+    label: 'NORMAL',
+    baseSpeed: 2.15,
+    maxSpeed: 2.8,
+    speedStep: 0.022,
+    gravity: 0.21,
+    flapImpulse: -4.85,
+    gapStart: 152,
+    gapMin: 136,
+    pillarSpacing: 238,
+  },
+  desafiador: {
+    label: 'DESAFIADOR',
+    baseSpeed: 2.65,
+    maxSpeed: 3.45,
+    speedStep: 0.03,
+    gravity: 0.27,
+    flapImpulse: -5.5,
+    gapStart: 136,
+    gapMin: 120,
+    pillarSpacing: 215,
+  },
+};
 
 interface Pillar {
   x: number;
@@ -22,15 +71,17 @@ interface Pillar {
 
 export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const zoneRef = useRef<HTMLDivElement | null>(null);
+
+  const [tier, setTier] = useState<SpeedTier>('relaxado');
   const [phase, setPhase] = useState<Phase>('start');
   const [score, setScore] = useState(0);
   const [isNewRecord, setIsNewRecord] = useState(false);
 
   const stateRef = useRef({
-    y: H / 2,
+    y: H * 0.45,
     vy: 0,
     pillars: [] as Pillar[],
-    frame: 0,
     score: 0,
   });
 
@@ -41,22 +92,19 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
     if (!ctx) return;
     const s = stateRef.current;
 
-    // Fictional desert night sky
     ctx.fillStyle = '#07070A';
     ctx.fillRect(0, 0, W, H);
 
-    // Twin suns in background
-    ctx.fillStyle = 'rgba(230, 36, 41, 0.25)';
+    ctx.fillStyle = 'rgba(230, 36, 41, 0.24)';
     ctx.beginPath();
     ctx.arc(W * 0.72, 105, 34, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(255, 208, 0, 0.28)';
+    ctx.fillStyle = 'rgba(255, 208, 0, 0.26)';
     ctx.beginPath();
     ctx.arc(W * 0.84, 78, 16, 0, Math.PI * 2);
     ctx.fill();
 
-    // Distant dunes silhouette
     ctx.fillStyle = '#140c10';
     ctx.beginPath();
     ctx.moveTo(0, H - 55);
@@ -67,41 +115,36 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
     ctx.closePath();
     ctx.fill();
 
-    // Monolith obstacle pillars
     s.pillars.forEach((p) => {
       const topH = p.gapY - p.gapH / 2;
       const botY = p.gapY + p.gapH / 2;
-      const pw = 52;
+      const pw = 50;
 
       ctx.fillStyle = '#E62429';
       ctx.fillRect(p.x, 0, pw, topH);
       ctx.fillRect(p.x, botY, pw, H - 24 - botY);
 
-      // Phosphor yellow gate lips
       ctx.fillStyle = '#FFD000';
       ctx.fillRect(p.x - 3, topH - 10, pw + 6, 10);
       ctx.fillRect(p.x - 3, botY, pw + 6, 10);
     });
 
-    // Desert floor strip
     ctx.fillStyle = '#1b1215';
     ctx.fillRect(0, H - 24, W, 24);
     ctx.fillStyle = '#FFD000';
     ctx.fillRect(0, H - 24, W, 3);
 
-    // Player Desert Glider Drone
     ctx.save();
     ctx.translate(DRONE_X, s.y);
-    const tilt = Math.max(-0.45, Math.min(0.65, s.vy * 0.06));
+    const tilt = Math.max(-0.4, Math.min(0.55, s.vy * 0.065));
     ctx.rotate(tilt);
 
-    // Wing + chassis
     ctx.fillStyle = '#FFD000';
     ctx.beginPath();
-    ctx.moveTo(16, 0);
-    ctx.lineTo(-14, -12);
-    ctx.lineTo(-9, 0);
-    ctx.lineTo(-14, 12);
+    ctx.moveTo(15, 0);
+    ctx.lineTo(-13, -11);
+    ctx.lineTo(-8, 0);
+    ctx.lineTo(-13, 11);
     ctx.closePath();
     ctx.fill();
 
@@ -112,61 +155,77 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
     ctx.restore();
   }, []);
 
-  const startRun = useCallback(() => {
-    sfx.click();
-    stateRef.current = {
-      y: H * 0.44,
-      vy: -5.8,
-      pillars: [
-        { x: W + 40, gapY: 210, gapH: 136, passed: false },
-        { x: W + 260, gapY: 170, gapH: 136, passed: false },
-      ],
-      frame: 0,
-      score: 0,
-    };
-    setScore(0);
-    setIsNewRecord(false);
-    setPhase('playing');
-    drawScene();
-  }, [drawScene]);
+  const startRun = useCallback(
+    (selectedTier: SpeedTier = tier) => {
+      sfx.click();
+      setTier(selectedTier);
+      const cfg = TIERS[selectedTier];
+      stateRef.current = {
+        y: H * 0.45,
+        vy: cfg.flapImpulse * 0.75,
+        pillars: [
+          { x: W + 90, gapY: 215, gapH: cfg.gapStart, passed: false },
+          { x: W + 90 + cfg.pillarSpacing, gapY: 185, gapH: cfg.gapStart, passed: false },
+        ],
+        score: 0,
+      };
+      setScore(0);
+      setIsNewRecord(false);
+      setPhase('playing');
+      drawScene();
+      window.setTimeout(() => zoneRef.current?.focus({ preventScroll: true }), 15);
+    },
+    [tier, drawScene]
+  );
 
   const impulse = useCallback(() => {
     if (phase === 'playing') {
-      stateRef.current.vy = -6.3;
+      stateRef.current.vy = TIERS[tier].flapImpulse;
       sfx.flap();
     }
-  }, [phase]);
+  }, [phase, tier]);
 
   useEffect(() => {
     drawScene();
   }, [drawScene]);
+
+  useEffect(() => {
+    const el = zoneRef.current;
+    if (!el) return;
+    const onNativeKeyDown = (e: KeyboardEvent) => {
+      if (!el.contains(document.activeElement)) return;
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', onNativeKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onNativeKeyDown, { capture: true });
+  }, []);
 
   useEffect(() => {
     if (phase !== 'playing') return;
     let raf = 0;
+    const cfg = TIERS[tier];
 
     const tick = () => {
       const s = stateRef.current;
-      s.frame += 1;
-      s.vy += 0.33;
+      s.vy = Math.min(6.2, s.vy + cfg.gravity);
       s.y += s.vy;
 
-      const speed = Math.min(4.3, 2.7 + s.score * 0.04);
+      const speed = Math.min(cfg.maxSpeed, cfg.baseSpeed + s.score * cfg.speedStep);
 
-      // Spawn new pillars
       const last = s.pillars[s.pillars.length - 1];
-      if (!last || last.x < W - 210) {
-        const gapH = Math.max(112, 136 - Math.floor(s.score / 8) * 3);
-        const minGapY = 85 + gapH / 2;
-        const maxGapY = H - 65 - gapH / 2;
+      if (!last || last.x < W - cfg.pillarSpacing) {
+        const gapH = Math.max(cfg.gapMin, cfg.gapStart - Math.floor(s.score / 10) * 3);
+        const minGapY = 76 + gapH / 2;
+        const maxGapY = H - 60 - gapH / 2;
         const gapY = minGapY + Math.random() * (maxGapY - minGapY);
-        s.pillars.push({ x: W + 20, gapY, gapH, passed: false });
+        s.pillars.push({ x: W + 24, gapY, gapH, passed: false });
       }
 
-      // Move pillars & check collisions
       for (const p of s.pillars) {
         p.x -= speed;
-        if (!p.passed && p.x + 52 < DRONE_X) {
+        if (!p.passed && p.x + 50 < DRONE_X) {
           p.passed = true;
           s.score += 1;
           setScore(s.score);
@@ -174,13 +233,13 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
           sfx.score();
         }
 
-        const withinX = DRONE_X + DRONE_R - 2 > p.x && DRONE_X - DRONE_R + 2 < p.x + 52;
+        const withinX = DRONE_X + DRONE_R - 3 > p.x && DRONE_X - DRONE_R + 3 < p.x + 50;
         if (withinX) {
           const topH = p.gapY - p.gapH / 2;
           const botY = p.gapY + p.gapH / 2;
           if (s.y - DRONE_R + 3 < topH || s.y + DRONE_R - 3 > botY) {
             sfx.explosion();
-            setIsNewRecord(onReportScore(s.score));
+            if (onReportScore(s.score)) setIsNewRecord(true);
             setPhase('gameover');
             drawScene();
             return;
@@ -190,10 +249,9 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
 
       s.pillars = s.pillars.filter((p) => p.x > -80);
 
-      // Ceiling / Floor collision
       if (s.y + DRONE_R >= H - 24 || s.y - DRONE_R <= 0) {
         sfx.explosion();
-        setIsNewRecord(onReportScore(s.score));
+        if (onReportScore(s.score)) setIsNewRecord(true);
         setPhase('gameover');
         drawScene();
         return;
@@ -205,40 +263,30 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [phase, drawScene, onReportScore]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key) && phase === 'playing') {
-        e.preventDefault();
-        impulse();
-      } else if (e.key === 'p' || e.key === 'P') {
-        if (phase === 'playing') setPhase('paused');
-        else if (phase === 'paused') setPhase('playing');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [phase, impulse]);
-
-  const medal =
-    score >= 25
-      ? 'PENSAMENTO OTIMIZADO (PLATINA)'
-      : score >= 15
-      ? 'MEDALHA DE OURO'
-      : score >= 7
-      ? 'MEDALHA DE PRATA'
-      : score >= 3
-      ? 'MEDALHA DE BRONZE'
-      : 'PILOTO INICIANTE';
+  }, [phase, tier, drawScene, onReportScore]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+    <div
+      ref={zoneRef}
+      tabIndex={0}
+      className="focus-game-zone"
+      onKeyDown={(e) => {
+        if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) {
+          e.preventDefault();
+          if (phase === 'playing') impulse();
+          else if (phase === 'start' || phase === 'gameover') startRun(tier);
+        } else if (e.key === 'p' || e.key === 'P') {
+          e.preventDefault();
+          if (phase === 'playing') setPhase('paused');
+          else if (phase === 'paused') setPhase('playing');
+        }
+      }}
+    >
       <div
         style={{
           display: 'flex',
-          gap: '0.65rem',
-          marginBottom: '0.75rem',
+          gap: '0.55rem',
+          marginBottom: '0.65rem',
           flexWrap: 'wrap',
           justifyContent: 'center',
         }}
@@ -254,20 +302,45 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
             ❚❚ PAUSAR
           </button>
         )}
-        {(phase === 'playing' || phase === 'paused') && (
-          <button type="button" className="btn-brutal small" onClick={startRun}>
-            ↻ REINICIAR
-          </button>
-        )}
+        <button type="button" className="btn-brutal small" onClick={() => startRun(tier)}>
+          ↻ REINICIAR
+        </button>
       </div>
 
-      <div className="stage-frame-box">
+      {/* 3 Speed / Difficulty options with RELAXADO default */}
+      <div
+        style={{
+          display: 'flex',
+          gap: '0.4rem',
+          marginBottom: '0.7rem',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+        }}
+      >
+        {(['relaxado', 'normal', 'desafiador'] as SpeedTier[]).map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={`filter-chip ${tier === t ? 'active' : ''}`}
+            onClick={() => {
+              sfx.click();
+              setTier(t);
+              if (phase === 'playing') startRun(t);
+            }}
+          >
+            {TIERS[t].label}
+          </button>
+        ))}
+      </div>
+
+      <div className="stage-frame-box" style={{ maxWidth: W }}>
         <canvas
           ref={canvasRef}
           width={W}
           height={H}
           className="game-canvas"
           onPointerDown={() => {
+            zoneRef.current?.focus({ preventScroll: true });
             if (phase === 'playing') impulse();
           }}
         />
@@ -279,11 +352,15 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
                 <>
                   <h3>FLAPPY // DESERTO</h3>
                   <p>
-                    Atravesse os monolitos vermelhos do Deserto Ficcional. Toque na tela ou aperte
-                    Espaço/↑ para manter o planador no ar!
+                    Modo padrão <strong>RELAXADO</strong> com gravidade suave, aberturas amplas e
+                    velocidade confortável. Toque no quadro ou pressione Espaço/↑ para subir!
                   </p>
-                  <button type="button" className="btn-brutal primary" onClick={startRun}>
-                    ▶ INICIAR VOO
+                  <button
+                    type="button"
+                    className="btn-brutal primary"
+                    onClick={() => startRun(tier)}
+                  >
+                    ▶ INICIAR VOO ({tier.toUpperCase()})
                   </button>
                 </>
               )}
@@ -296,11 +373,14 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
                     <button
                       type="button"
                       className="btn-brutal yellow"
-                      onClick={() => setPhase('playing')}
+                      onClick={() => {
+                        setPhase('playing');
+                        zoneRef.current?.focus({ preventScroll: true });
+                      }}
                     >
                       ▶ CONTINUAR
                     </button>
-                    <button type="button" className="btn-brutal" onClick={startRun}>
+                    <button type="button" className="btn-brutal" onClick={() => startRun(tier)}>
                       ↻ REINICIAR
                     </button>
                   </div>
@@ -309,10 +389,10 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
 
               {phase === 'gameover' && (
                 <>
-                  <h3>IMPACTO NO MONOLITO</h3>
+                  <h3>FIM DO VOO</h3>
                   <p>
-                    Portais: <strong style={{ color: 'var(--yellow)' }}>{score}</strong> &bull;{' '}
-                    {medal}
+                    Portais atravessados:{' '}
+                    <strong style={{ color: 'var(--yellow)' }}>{score}</strong> ({TIERS[tier].label})
                     {isNewRecord && (
                       <span
                         style={{
@@ -326,7 +406,11 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
                       </span>
                     )}
                   </p>
-                  <button type="button" className="btn-brutal primary" onClick={startRun}>
+                  <button
+                    type="button"
+                    className="btn-brutal primary"
+                    onClick={() => startRun(tier)}
+                  >
                     ↻ VOAR NOVAMENTE
                   </button>
                 </>
@@ -340,6 +424,10 @@ export const FlappyGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
         <button type="button" className="touch-btn wide" onPointerDown={impulse}>
           ⚡ IMPULSO
         </button>
+        <p style={{ fontSize: '0.76rem', color: 'var(--ash)', textAlign: 'center', marginTop: '0.2rem' }}>
+          Instruções: clique/toque ou use Espaço / Seta ↑ / W para dar pequenos impulsos. Use P para
+          pausar.
+        </p>
       </div>
     </div>
   );

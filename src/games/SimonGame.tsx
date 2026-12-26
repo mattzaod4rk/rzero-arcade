@@ -16,6 +16,7 @@ const PADS = [
 ];
 
 export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => {
+  const zoneRef = useRef<HTMLDivElement | null>(null);
   const [phase, setPhase] = useState<Phase>('start');
   const [sequence, setSequence] = useState<number[]>([]);
   const [userStep, setUserStep] = useState(0);
@@ -38,17 +39,18 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
     clearTimers();
     setPhase('watching');
     setUserStep(0);
-    const interval = Math.max(300, 560 - seq.length * 22);
+    // Comfortable, non-frantic playback pace without rapid strobing
+    const interval = Math.max(380, 600 - seq.length * 16);
 
     seq.forEach((padIdx, i) => {
       const tOn = window.setTimeout(() => {
         setLitPad(padIdx);
-        sfx.simon(padIdx, interval * 0.00065);
-      }, 380 + i * interval);
+        sfx.simon(padIdx, interval * 0.00062);
+      }, 400 + i * interval);
 
       const tOff = window.setTimeout(() => {
         setLitPad(null);
-      }, 380 + i * interval + interval * 0.65);
+      }, 400 + i * interval + interval * 0.65);
 
       timersRef.current.push(tOn, tOff);
     });
@@ -56,7 +58,7 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
     const tReady = window.setTimeout(() => {
       setLitPad(null);
       setPhase('input');
-    }, 420 + seq.length * interval);
+    }, 450 + seq.length * interval);
     timersRef.current.push(tReady);
   }, []);
 
@@ -67,6 +69,7 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
     setScore(0);
     setIsNewRecord(false);
     playSequence(first);
+    window.setTimeout(() => zoneRef.current?.focus({ preventScroll: true }), 15);
   }, [playSequence]);
 
   const handlePadPress = useCallback(
@@ -75,13 +78,13 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
 
       setLitPad(padIdx);
       sfx.simon(padIdx, 0.22);
-      const t = window.setTimeout(() => setLitPad(null), 200);
+      const t = window.setTimeout(() => setLitPad(null), 220);
       timersRef.current.push(t);
 
       if (padIdx !== sequence[userStep]) {
         clearTimers();
         sfx.gameOver();
-        setIsNewRecord(onReportScore(score));
+        if (onReportScore(score)) setIsNewRecord(true);
         setPhase('gameover');
         return;
       }
@@ -93,7 +96,7 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
         if (onReportScore(updatedScore)) setIsNewRecord(true);
         const nextSeq = [...sequence, Math.floor(Math.random() * 4)];
         setSequence(nextSeq);
-        const nextTimer = window.setTimeout(() => playSequence(nextSeq), 460);
+        const nextTimer = window.setTimeout(() => playSequence(nextSeq), 520);
         timersRef.current.push(nextTimer);
       } else {
         setUserStep(nextStep);
@@ -102,29 +105,29 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
     [phase, sequence, userStep, score, playSequence, onReportScore]
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (phase !== 'input') return;
-      if (e.key === '1' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        handlePadPress(0);
-      } else if (e.key === '2' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        handlePadPress(1);
-      } else if (e.key === '3' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        handlePadPress(2);
-      } else if (e.key === '4' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handlePadPress(3);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [phase, handlePadPress]);
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+    <div
+      ref={zoneRef}
+      tabIndex={0}
+      className="focus-game-zone"
+      onClick={() => zoneRef.current?.focus({ preventScroll: true })}
+      onKeyDown={(e) => {
+        if (phase !== 'input') return;
+        if (e.key === '1' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          handlePadPress(0);
+        } else if (e.key === '2' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          handlePadPress(1);
+        } else if (e.key === '3' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          handlePadPress(2);
+        } else if (e.key === '4' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          handlePadPress(3);
+        }
+      }}
+    >
       <div
         style={{
           display: 'flex',
@@ -169,22 +172,24 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
           fontSize: '0.8rem',
           color: phase === 'watching' ? 'var(--yellow)' : 'var(--bone)',
           marginBottom: '0.75rem',
+          textAlign: 'center',
         }}
       >
         {phase === 'watching'
-          ? '◉ OBSERVE E OUÇA A SEQUÊNCIA...'
+          ? '◉ OBSERVE OS SÍMBOLOS E TONS DA SEQUÊNCIA...'
           : phase === 'input'
-          ? `▶ SUA VEZ! PASSO ${userStep + 1} DE ${sequence.length}`
-          : 'PAINEL DE MEMÓRIA SONORA'}
+          ? `▶ SUA VEZ! PASSO ${userStep + 1} DE ${sequence.length} (SEM LIMITE DE TEMPO)`
+          : 'PAINEL DE MEMÓRIA VISUAL E SONORA'}
       </div>
 
-      <div style={{ position: 'relative', width: '100%', maxWidth: 360 }}>
+      <div className="stage-frame-box" style={{ maxWidth: 360 }}>
         <div
           style={{
+            width: '100%',
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
             gap: '12px',
-            padding: '14px',
+            padding: '12px',
             background: '#08080b',
             border: '2px solid var(--line-strong)',
           }}
@@ -201,20 +206,22 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
                   background: active ? pad.active : pad.base,
                   color: active ? '#070709' : '#F3EFE6',
                   border: active ? '3px solid #ffffff' : '2px solid var(--line-strong)',
-                  boxShadow: active ? `0 0 24px ${pad.active}` : 'none',
+                  boxShadow: active ? `0 0 18px ${pad.active}` : 'none',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.35rem',
-                  transition: 'all 0.08s ease',
+                  transition: 'background 0.1s ease',
                 }}
               >
-                <span style={{ fontSize: '2.1rem', lineHeight: 1 }}>{pad.glyph}</span>
-                <span style={{ fontFamily: 'var(--font-arcade)', fontWeight: 700, fontSize: '0.85rem' }}>
+                <span style={{ fontSize: '2rem', lineHeight: 1 }}>{pad.glyph}</span>
+                <span
+                  style={{ fontFamily: 'var(--font-arcade)', fontWeight: 700, fontSize: '0.85rem' }}
+                >
                   {pad.name}
                 </span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.66rem', opacity: 0.8 }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.66rem', opacity: 0.85 }}>
                   [{pad.keyHint}]
                 </span>
               </button>
@@ -229,8 +236,8 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
                 <>
                   <h3>SIMON SAYS</h3>
                   <p>
-                    Memorize os pulsos de luz e as notas musicais sintetizadas. A cada rodada, um
-                    novo sinal é adicionado à sequência!
+                    Observe os símbolos geométricos e as notas sintetizadas (também jogável sem som
+                    pelos símbolos!). Repita a ordem no seu próprio ritmo.
                   </p>
                   <button type="button" className="btn-brutal primary" onClick={startSimon}>
                     ▶ INICIAR SEQUÊNCIA
@@ -254,7 +261,7 @@ export const SimonGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
 
               {phase === 'gameover' && (
                 <>
-                  <h3>SEQUÊNCIA QUEBRADA</h3>
+                  <h3>SEQUÊNCIA ENCERRADA</h3>
                   <p>
                     Você chegou à rodada {sequence.length} &bull;{' '}
                     <strong style={{ color: 'var(--yellow)' }}>{score} pts</strong>

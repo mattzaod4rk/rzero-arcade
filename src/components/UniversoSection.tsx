@@ -34,10 +34,9 @@ export const UniversoSection: React.FC<UniversoProps> = ({
           </h1>
 
           <p className="hero-lead">
-            Um fliperama independente, estação de rádio subterrânea e caderno de traços construído
+            Um fliperama independente, central de webrádios brasileiras e ateliê digital construído
             sob medida para <strong>Rzero (@reronozero)</strong> — feito para quem curte ouvir um
-            som, rabiscar ideias, trocar conversa boa e virar placar sem precisar de login, ficha
-            paga ou burocracia.
+            bom som, desenhar, trocar ideia e jogar no próprio ritmo, sem login e sem burocracia.
           </p>
 
           <blockquote className="hero-quote-box">
@@ -64,17 +63,17 @@ export const UniversoSection: React.FC<UniversoProps> = ({
                 onNavigate('radio');
               }}
             >
-              ◉ SINTONIZAR RZERO RADIO
+              ◉ OUVIR RZERO RADIO
             </button>
             <button
               type="button"
               className="btn-brutal"
               onClick={() => {
                 sfx.click();
-                onNavigate('mensagem');
+                onNavigate('galeria');
               }}
             >
-              ✉ LER DEDICATÓRIA DO NINHO
+              ◈ WALLPAPERS &amp; GALERIA
             </button>
           </div>
         </div>
@@ -85,7 +84,7 @@ export const UniversoSection: React.FC<UniversoProps> = ({
             <h2
               style={{
                 fontFamily: 'var(--font-arcade)',
-                fontSize: '1.5rem',
+                fontSize: 'clamp(1.2rem, 2vw, 1.5rem)',
                 textTransform: 'uppercase',
                 marginBottom: '0.4rem',
               }}
@@ -93,7 +92,7 @@ export const UniversoSection: React.FC<UniversoProps> = ({
               RZERO — {slotsUnlocked ? '3/3 SLOTS ATIVOS' : '0/3 SLOTS'}
             </h2>
             <p style={{ fontSize: '0.88rem', color: 'var(--ash)', marginBottom: '0.75rem' }}>
-              Coordenadas favoritas: <strong>parques</strong>, <strong>praias</strong> e{' '}
+              Cenários favoritos: <strong>parques</strong>, <strong>praias</strong> e{' '}
               <strong>desertos (na ficção)</strong>. Paleta calibrada em vermelho, amarelo e preto.
             </p>
 
@@ -114,11 +113,11 @@ export const UniversoSection: React.FC<UniversoProps> = ({
           </div>
 
           <div className="dossier-block">
-            <div className="dossier-label">SISTEMA &amp; SEGREDOS</div>
+            <div className="dossier-label">CONFORTO, MULTIPLAYER &amp; SEGREDOS</div>
             <p style={{ fontSize: '0.88rem', color: 'var(--bone)', marginBottom: '0.75rem' }}>
-              Todos os recordes ficam gravados no seu navegador. Experimente o modo 2 jogadores
-              local no <strong>Pong</strong> e no <strong>Jogo da Velha</strong>, ou tente o código
-              clássico <code>↑ ↑ ↓ ↓ ← → ← → B A</code> no teclado.
+              Dificuldades relaxadas por padrão, controle de animações e som no topo, salas online
+              por convite no <strong>Pong</strong> e no <strong>Jogo da Velha</strong>, além do
+              código secreto <code>↑ ↑ ↓ ↓ ← → ← → B A</code>.
             </p>
             <button
               type="button"
@@ -147,10 +146,11 @@ export const UniversoSection: React.FC<UniversoProps> = ({
         >
           <div>
             <span className="kicker-tag">SEÇÃO 01 // FLIPERAMA</span>
-            <h3>10 GABINETES JOGÁVEIS</h3>
+            <h3>10 GABINETES + SALAS ONLINE</h3>
             <p>
-              Snake, Tetris, Pong (1P/2P), Campo Minado, Memória, Flappy no Deserto, 2048, Jogo da
-              Velha, Space Shooter e Simon Says — teclado e tela sensível ao toque.
+              Snake, Tetris, Pong (Local &amp; Online), Campo Minado, Memória Fotográfica, Flappy
+              no Deserto, 2048 com Desfazer, Jogo da Velha (Local &amp; Online), Space Shooter e
+              Simon Says.
             </p>
           </div>
           <span className="poster-launch">ENTRAR NO ARCADE →</span>
@@ -165,14 +165,14 @@ export const UniversoSection: React.FC<UniversoProps> = ({
           }}
         >
           <div>
-            <span className="kicker-tag">SEÇÃO 03 // DESENHO &amp; CENÁRIOS</span>
-            <h3>GALERIA &amp; CADERNO</h3>
+            <span className="kicker-tag">SEÇÃO 03 // ARTE &amp; WALLPAPERS</span>
+            <h3>GALERIA, WALLPAPERS &amp; TRAÇO</h3>
             <p>
-              Tríptico generativo de Parque, Praia e Deserto Ficcional + mesa de desenho livre para
-              criar, salvar e baixar seus próprios rascunhos.
+              Tríptico de Parque, Praia e Deserto Ficcional, coleção de Wallpapers RZERO (Desktop
+              1920×1080 e Celular 1080×1920) e mesa de desenho livre.
             </p>
           </div>
-          <span className="poster-launch">ABRIR ATELIÊ →</span>
+          <span className="poster-launch">ABRIR GALERIA →</span>
         </button>
 
         <button
@@ -184,14 +184,14 @@ export const UniversoSection: React.FC<UniversoProps> = ({
           }}
         >
           <div>
-            <span className="kicker-tag">SEÇÃO 02 // SOM</span>
+            <span className="kicker-tag">SEÇÃO 02 // WEBRÁDIOS</span>
             <h3>RZERO RADIO BR</h3>
             <p>
-              Emissoras brasileiras de games, cultura geek e trilhas + sintetizador 8-bit autoral
-              que toca sem parar enquanto você navega.
+              Canais brasileiros de synthwave, trilhas instrumentais, cultura pop e games +
+              sintetizador 8-bit local que continua tocando enquanto você navega.
             </p>
           </div>
-          <span className="poster-launch">ABRIR SINTONIZADOR →</span>
+          <span className="poster-launch">ABRIR CANAIS →</span>
         </button>
       </div>
     </section>

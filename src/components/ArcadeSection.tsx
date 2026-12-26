@@ -13,10 +13,11 @@ import { TicTacToeGame } from '../games/TicTacToeGame';
 import { SpaceShooterGame } from '../games/SpaceShooterGame';
 import { SimonGame } from '../games/SimonGame';
 
-type FilterTab = 'all' | 'multi' | 'action' | 'logic';
+type FilterTab = 'all' | 'online' | 'multi' | 'action' | 'logic';
 
 interface ArcadeSectionProps {
   activeGame: GameId | null;
+  initialOnlineRoomCode?: string;
   onSelectGame: (id: GameId | null) => void;
   scores: Record<string, number>;
   playedGames: GameId[];
@@ -25,6 +26,7 @@ interface ArcadeSectionProps {
 
 export const ArcadeSection: React.FC<ArcadeSectionProps> = ({
   activeGame,
+  initialOnlineRoomCode,
   onSelectGame,
   scores,
   playedGames,
@@ -44,7 +46,13 @@ export const ArcadeSection: React.FC<ArcadeSectionProps> = ({
         case 'tetris':
           return <TetrisGame bestScore={best} onReportScore={report} />;
         case 'pong':
-          return <PongGame bestScore={best} onReportScore={report} />;
+          return (
+            <PongGame
+              bestScore={best}
+              onReportScore={report}
+              initialOnlineRoomCode={initialOnlineRoomCode}
+            />
+          );
         case 'minesweeper':
           return <MinesweeperGame bestScore={best} onReportScore={report} />;
         case 'memory':
@@ -54,7 +62,13 @@ export const ArcadeSection: React.FC<ArcadeSectionProps> = ({
         case 'game2048':
           return <Game2048 bestScore={best} onReportScore={report} />;
         case 'tictactoe':
-          return <TicTacToeGame bestScore={best} onReportScore={report} />;
+          return (
+            <TicTacToeGame
+              bestScore={best}
+              onReportScore={report}
+              initialOnlineRoomCode={initialOnlineRoomCode}
+            />
+          );
         case 'spaceshooter':
           return <SpaceShooterGame bestScore={best} onReportScore={report} />;
         case 'simon':
@@ -93,7 +107,10 @@ export const ArcadeSection: React.FC<ArcadeSectionProps> = ({
 
             <div className="cabinet-hud-metrics">
               <div className="hud-box">
-                MELHOR MARCA <strong>{best} {meta.scoreUnit}</strong>
+                MELHOR MARCA{' '}
+                <strong>
+                  {best} {meta.scoreUnit}
+                </strong>
               </div>
             </div>
           </div>
@@ -160,9 +177,9 @@ export const ArcadeSection: React.FC<ArcadeSectionProps> = ({
   }
 
   const filteredGames = GAMES_CATALOG.filter((g) => {
+    if (filter === 'online') return Boolean(g.hasOnline2P);
     if (filter === 'multi') return Boolean(g.hasLocal2P);
-    if (filter === 'action')
-      return ['snake', 'pong', 'spaceshooter', 'flappy'].includes(g.id);
+    if (filter === 'action') return ['snake', 'pong', 'spaceshooter', 'flappy'].includes(g.id);
     if (filter === 'logic')
       return ['tetris', 'minesweeper', 'game2048', 'memory', 'tictactoe', 'simon'].includes(g.id);
     return true;
@@ -172,7 +189,9 @@ export const ArcadeSection: React.FC<ArcadeSectionProps> = ({
     <section aria-label="Coleção de Jogos RZERO ARCADE">
       <div className="arcade-header-banner">
         <div>
-          <span className="kicker-tag">10 JOGOS ORIGINAIS // ZERO CADASTRO // RECORDES LOCAIS</span>
+          <span className="kicker-tag">
+            10 JOGOS ORIGINAIS // SEM PRESSA // SALAS ONLINE &amp; RECORDES LOCAIS
+          </span>
           <h1 className="arcade-headline">
             RZERO <span>ARCADE</span>
           </h1>
@@ -191,13 +210,23 @@ export const ArcadeSection: React.FC<ArcadeSectionProps> = ({
           </button>
           <button
             type="button"
+            className={`filter-chip ${filter === 'online' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.click();
+              setFilter('online');
+            }}
+          >
+            ONLINE POR CONVITE (2)
+          </button>
+          <button
+            type="button"
             className={`filter-chip ${filter === 'multi' ? 'active' : ''}`}
             onClick={() => {
               sfx.click();
               setFilter('multi');
             }}
           >
-            2 JOGADORES LOCAL
+            2P LOCAL
           </button>
           <button
             type="button"
@@ -241,6 +270,7 @@ export const ArcadeSection: React.FC<ArcadeSectionProps> = ({
                   <span className="poster-index">{game.index}</span>
                   <div className="poster-badges">
                     <span className="badge-pill">{game.tag}</span>
+                    {game.hasOnline2P && <span className="badge-pill online">ONLINE</span>}
                     {game.hasLocal2P && <span className="badge-pill multi">2P LOCAL</span>}
                     {played && <span className="badge-pill played">JOGADO</span>}
                   </div>

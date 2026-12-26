@@ -183,8 +183,8 @@ export const MinesweeperGame: React.FC<GameProps> = ({ bestScore, onReportScore 
 
     if (unrevealedSafe === 0) {
       sfx.win();
-      const speedBonus = Math.max(50, 600 - elapsed * 4);
-      const pts = cfg.basePts + speedBonus;
+      // Reward completion without penalizing thoughtful, unhurried play
+      const pts = cfg.basePts + 300;
       setFinalScore(pts);
       setIsNewRecord(onReportScore(pts));
       setPhase('won');
@@ -206,7 +206,7 @@ export const MinesweeperGame: React.FC<GameProps> = ({ bestScore, onReportScore 
     0
   );
 
-  const cellSize = diff === 'easy' ? 36 : diff === 'medium' ? 27 : 23;
+  const cellSize = diff === 'easy' ? 30 : diff === 'medium' ? 26 : 23;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
@@ -254,23 +254,25 @@ export const MinesweeperGame: React.FC<GameProps> = ({ bestScore, onReportScore 
         ))}
       </div>
 
-      <div
-        className="stage-frame-box"
-        style={{
-          maxWidth: '100%',
-          overflowX: 'auto',
-          padding: '4px',
-          border: '2px solid var(--line-strong)',
-          background: '#08080b',
-        }}
-      >
+      <div className="stage-frame-box">
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${cfg.cols}, ${cellSize}px)`,
-            gap: '2px',
+            maxWidth: '100%',
+            overflowX: 'auto',
+            padding: '6px',
+            border: '2px solid var(--line-strong)',
+            background: '#08080b',
           }}
         >
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${cfg.cols}, ${cellSize}px)`,
+              gap: '2px',
+              width: 'max-content',
+              margin: '0 auto',
+            }}
+          >
           {grid.map((row, rIdx) =>
             row.map((cell, cIdx) => (
               <button
@@ -313,6 +315,7 @@ export const MinesweeperGame: React.FC<GameProps> = ({ bestScore, onReportScore 
               </button>
             ))
           )}
+          </div>
         </div>
 
         {phase !== 'playing' && (

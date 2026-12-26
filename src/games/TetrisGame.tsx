@@ -18,49 +18,49 @@ interface PieceDef {
 }
 
 const TETROMINOES: PieceDef[] = [
-  { shape: [[1, 1, 1, 1]], color: '#FFD000' }, // I
+  { shape: [[1, 1, 1, 1]], color: '#FFD000' },
   {
     shape: [
       [1, 1],
       [1, 1],
     ],
     color: '#F3EFE6',
-  }, // O
+  },
   {
     shape: [
       [0, 1, 0],
       [1, 1, 1],
     ],
     color: '#E62429',
-  }, // T
+  },
   {
     shape: [
       [0, 1, 1],
       [1, 1, 0],
     ],
     color: '#ff6b35',
-  }, // S
+  },
   {
     shape: [
       [1, 1, 0],
       [0, 1, 1],
     ],
     color: '#ff2e34',
-  }, // Z
+  },
   {
     shape: [
       [1, 0, 0],
       [1, 1, 1],
     ],
     color: '#e6a800',
-  }, // J
+  },
   {
     shape: [
       [0, 0, 1],
       [1, 1, 1],
     ],
     color: '#d4cfc4',
-  }, // L
+  },
 ];
 
 interface ActivePiece {
@@ -93,6 +93,8 @@ function rotateMatrix(mat: number[][]): number[][] {
 
 export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const zoneRef = useRef<HTMLDivElement | null>(null);
+
   const [phase, setPhase] = useState<Phase>('start');
   const [score, setScore] = useState(0);
   const [lines, setLines] = useState(0);
@@ -134,7 +136,6 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
     ctx.fillStyle = '#070709';
     ctx.fillRect(0, 0, w, h);
 
-    // Grid
     ctx.strokeStyle = 'rgba(255,255,255,0.04)';
     for (let x = 0; x <= COLS; x++) {
       ctx.beginPath();
@@ -163,7 +164,6 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
       ctx.fillRect(gx * CELL + 2, gy * CELL + 2, CELL - 4, 3);
     };
 
-    // Locked blocks
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const cell = boardRef.current[r][c];
@@ -171,7 +171,6 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
       }
     }
 
-    // Active piece + ghost
     const act = activeRef.current;
     if (act) {
       let ghostY = act.y;
@@ -226,6 +225,7 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
     spawnNext();
     setPhase('playing');
     renderCanvas();
+    window.setTimeout(() => zoneRef.current?.focus({ preventScroll: true }), 15);
   }, [spawnNext, renderCanvas]);
 
   const lockAndSweep = useCallback(() => {
@@ -272,8 +272,7 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
 
     if (!spawnNext()) {
       sfx.gameOver();
-      const rec = onReportScore(scoreRef.current);
-      setIsNewRecord(rec);
+      if (onReportScore(scoreRef.current)) setIsNewRecord(true);
       setPhase('gameover');
     }
     renderCanvas();
@@ -332,50 +331,72 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
       if (onReportScore(scoreRef.current)) setIsNewRecord(true);
     }
     lockAndSweep();
-  }, [phase, collides, lockAndSweep]);
+  }, [phase, collides, lockAndSweep, onReportScore]);
 
   useEffect(() => {
     renderCanvas();
   }, [renderCanvas]);
 
   useEffect(() => {
+    const el = zoneRef.current;
+    if (!el) return;
+    const onNativeKeyDown = (e: KeyboardEvent) => {
+      if (!el.contains(document.activeElement)) return;
+      if (
+        e.code === 'Space' ||
+        e.key === ' ' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight'
+      ) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', onNativeKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onNativeKeyDown, { capture: true });
+  }, []);
+
+  useEffect(() => {
     if (phase !== 'playing') return;
-    const speed = Math.max(110, 720 - (level - 1) * 58);
+    const speed = Math.max(120, 740 - (level - 1) * 55);
     const id = window.setInterval(stepDown, speed);
     return () => clearInterval(id);
   }, [phase, level, stepDown]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
-        if (phase === 'playing') e.preventDefault();
-      }
-      if (e.key === 'p' || e.key === 'P') {
-        if (phase === 'playing') setPhase('paused');
-        else if (phase === 'paused') setPhase('playing');
-        return;
-      }
-      if (phase !== 'playing') return;
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveHorizontal(-1);
-      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveHorizontal(1);
-      else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') rotateActive();
-      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-        scoreRef.current += 1;
-        setScore(scoreRef.current);
-        stepDown();
-      } else if (e.key === ' ') hardDrop();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [phase, moveHorizontal, rotateActive, stepDown, hardDrop]);
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+    <div
+      ref={zoneRef}
+      tabIndex={0}
+      className="focus-game-zone"
+      onClick={() => zoneRef.current?.focus({ preventScroll: true })}
+      onKeyDown={(e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+          e.preventDefault();
+        }
+        if (e.key === 'p' || e.key === 'P') {
+          e.preventDefault();
+          if (phase === 'playing') setPhase('paused');
+          else if (phase === 'paused') setPhase('playing');
+          return;
+        }
+        if (phase !== 'playing') return;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveHorizontal(-1);
+        else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveHorizontal(1);
+        else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') rotateActive();
+        else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          scoreRef.current += 1;
+          setScore(scoreRef.current);
+          if (onReportScore(scoreRef.current)) setIsNewRecord(true);
+          stepDown();
+        } else if (e.key === ' ') hardDrop();
+      }}
+    >
       <div
         style={{
           display: 'flex',
-          gap: '0.6rem',
-          marginBottom: '0.75rem',
+          gap: '0.55rem',
+          marginBottom: '0.7rem',
           flexWrap: 'wrap',
           justifyContent: 'center',
         }}
@@ -404,8 +425,17 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
-        <div className="stage-frame-box">
+      <div
+        style={{
+          display: 'flex',
+          gap: '0.85rem',
+          alignItems: 'flex-start',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          width: '100%',
+        }}
+      >
+        <div className="stage-frame-box" style={{ width: 'auto', flex: '1 1 250px', maxWidth: 380 }}>
           <canvas
             ref={canvasRef}
             width={COLS * CELL}
@@ -438,7 +468,10 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
                       <button
                         type="button"
                         className="btn-brutal yellow"
-                        onClick={() => setPhase('playing')}
+                        onClick={() => {
+                          setPhase('playing');
+                          zoneRef.current?.focus({ preventScroll: true });
+                        }}
                       >
                         ▶ CONTINUAR
                       </button>
@@ -452,8 +485,8 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
                   <>
                     <h3>TORRE BLOQUEADA</h3>
                     <p>
-                      Pontuação: <strong style={{ color: 'var(--yellow)' }}>{score} pts</strong> ({lines}{' '}
-                      linhas)
+                      Pontuação: <strong style={{ color: 'var(--yellow)' }}>{score} pts</strong> (
+                      {lines} linhas)
                       {isNewRecord && (
                         <span
                           style={{
@@ -477,13 +510,12 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
           )}
         </div>
 
-        {/* Next piece preview box */}
         <div
           style={{
             background: 'var(--bg-void)',
             border: '2px solid var(--line-strong)',
-            padding: '0.75rem',
-            minWidth: '108px',
+            padding: '0.7rem',
+            minWidth: '100px',
             textAlign: 'center',
           }}
         >
@@ -520,7 +552,6 @@ export const TetrisGame: React.FC<GameProps> = ({ bestScore, onReportScore }) =>
         </div>
       </div>
 
-      {/* Mobile Touch Bar */}
       <div className="touch-controls">
         <div className="touch-row">
           <button type="button" className="touch-btn" onClick={() => moveHorizontal(-1)}>

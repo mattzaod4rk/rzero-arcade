@@ -6,10 +6,12 @@ const KEYS = {
   ACHIEVEMENTS: 'rzero_achievements_v1',
   SFX_VOL: 'rzero_sfx_vol_v1',
   SFX_MUTE: 'rzero_sfx_mute_v1',
+  REDUCED_MOTION: 'rzero_reduced_motion_v1',
   RADIO_STATION: 'rzero_radio_station_v1',
   RADIO_VOL: 'rzero_radio_vol_v1',
   SKETCHES: 'rzero_sketches_v1',
   SLOTS_UNLOCKED: 'rzero_slots_unlocked_v1',
+  NICKNAME: 'rzero_online_nick_v1',
 };
 
 export const ACHIEVEMENTS_CATALOG: Achievement[] = [
@@ -28,7 +30,7 @@ export const ACHIEVEMENTS_CATALOG: Achievement[] = [
   {
     id: 'arcade_explorer',
     code: 'ARC-05',
-    title: ' ROTA DO FLIPERAMA',
+    title: 'ROTA DO FLIPERAMA',
     description: 'Experimentou pelo menos 5 jogos diferentes da coleção.',
   },
   {
@@ -39,15 +41,15 @@ export const ACHIEVEMENTS_CATALOG: Achievement[] = [
   },
   {
     id: 'radio_tuned',
-    code: 'FM-88',
-    title: 'FREQUÊNCIA SUBTERRÂNEA',
-    description: 'Sintonizou e deu play em uma estação na RZERO RADIO.',
+    code: 'WEB-CH',
+    title: 'CONEXÃO SUBTERRÂNEA',
+    description: 'Conectou e reproduziu um canal de áudio na RZERO RADIO.',
   },
   {
     id: 'artist_sketch',
     code: 'ART-01',
     title: 'TRAÇO NO DESERTO',
-    description: 'Salvou ou exportou uma arte original no Caderno de Rascunho.',
+    description: 'Salvou ou exportou uma arte original ou papel de parede na Galeria.',
   },
   {
     id: 'pensamento_otimizado',
@@ -60,7 +62,7 @@ export const ACHIEVEMENTS_CATALOG: Achievement[] = [
 function safeGet<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
+    if (raw === null) return fallback;
     return JSON.parse(raw) as T;
   } catch {
     return fallback;
@@ -84,9 +86,6 @@ export function getHighScore(key: string): number {
   return scores[key] ?? 0;
 }
 
-/**
- * Saves score if it beats existing record. Returns true if it is a NEW record.
- */
 export function saveHighScore(key: string, score: number, lowerIsBetter = false): boolean {
   if (score <= 0) return false;
   const scores = getHighScores();
@@ -127,7 +126,7 @@ export function unlockAchievementStore(id: string): boolean {
 
 export function getSfxPrefs(): { volume: number; muted: boolean } {
   return {
-    volume: safeGet<number>(KEYS.SFX_VOL, 0.55),
+    volume: safeGet<number>(KEYS.SFX_VOL, 0.5),
     muted: safeGet<boolean>(KEYS.SFX_MUTE, false),
   };
 }
@@ -135,6 +134,23 @@ export function getSfxPrefs(): { volume: number; muted: boolean } {
 export function setSfxPrefs(volume: number, muted: boolean): void {
   safeSet(KEYS.SFX_VOL, volume);
   safeSet(KEYS.SFX_MUTE, muted);
+}
+
+export function getInitialReducedMotion(): boolean {
+  try {
+    const raw = localStorage.getItem(KEYS.REDUCED_MOTION);
+    if (raw !== null) return JSON.parse(raw) as boolean;
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+export function setReducedMotionStore(val: boolean): void {
+  safeSet(KEYS.REDUCED_MOTION, val);
 }
 
 export function getRadioPrefs(): { stationId: string; volume: number } {
@@ -179,4 +195,12 @@ export function getSlotsUnlocked(): boolean {
 
 export function setSlotsUnlockedStore(val: boolean): void {
   safeSet(KEYS.SLOTS_UNLOCKED, val);
+}
+
+export function getStoredNickname(): string {
+  return safeGet<string>(KEYS.NICKNAME, '');
+}
+
+export function setStoredNickname(nick: string): void {
+  safeSet(KEYS.NICKNAME, nick.slice(0, 18));
 }

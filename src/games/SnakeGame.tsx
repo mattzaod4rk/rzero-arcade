@@ -10,11 +10,13 @@ type Phase = 'start' | 'playing' | 'paused' | 'gameover' | 'won';
 type Point = { x: number; y: number };
 
 const GRID = 20;
-const CELL = 21;
-const SIZE = GRID * CELL; // 420x420
+const CELL = 20;
+const SIZE = GRID * CELL; // 400x400
 
 export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const zoneRef = useRef<HTMLDivElement | null>(null);
+
   const [phase, setPhase] = useState<Phase>('start');
   const [score, setScore] = useState(0);
   const [isNewRecord, setIsNewRecord] = useState(false);
@@ -53,7 +55,6 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
     ctx.fillStyle = '#070709';
     ctx.fillRect(0, 0, SIZE, SIZE);
 
-    // Subtle grid
     ctx.strokeStyle = 'rgba(255,255,255,0.035)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= GRID; i++) {
@@ -67,14 +68,12 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
       ctx.stroke();
     }
 
-    // Regular food (Crimson diamond/block)
     const fd = foodRef.current;
     ctx.fillStyle = '#E62429';
     ctx.fillRect(fd.x * CELL + 3, fd.y * CELL + 3, CELL - 6, CELL - 6);
     ctx.fillStyle = '#FFD000';
-    ctx.fillRect(fd.x * CELL + 8, fd.y * CELL + 8, CELL - 16, CELL - 16);
+    ctx.fillRect(fd.x * CELL + 7, fd.y * CELL + 7, CELL - 14, CELL - 14);
 
-    // Golden bonus orb
     if (bonusRef.current) {
       const b = bonusRef.current.pos;
       ctx.fillStyle = '#FFD000';
@@ -84,15 +83,14 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
       ctx.strokeRect(b.x * CELL + 2, b.y * CELL + 2, CELL - 4, CELL - 4);
     }
 
-    // Snake segments
     snakeRef.current.forEach((seg, idx) => {
       const isHead = idx === 0;
       ctx.fillStyle = isHead ? '#FFD000' : idx % 2 === 0 ? '#E62429' : '#b8191e';
       ctx.fillRect(seg.x * CELL + 1, seg.y * CELL + 1, CELL - 2, CELL - 2);
       if (isHead) {
         ctx.fillStyle = '#070709';
-        ctx.fillRect(seg.x * CELL + 6, seg.y * CELL + 6, 4, 4);
-        ctx.fillRect(seg.x * CELL + 12, seg.y * CELL + 6, 4, 4);
+        ctx.fillRect(seg.x * CELL + 5, seg.y * CELL + 5, 4, 4);
+        ctx.fillRect(seg.x * CELL + 11, seg.y * CELL + 5, 4, 4);
       }
     });
   }, []);
@@ -114,6 +112,7 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
     setIsNewRecord(false);
     setPhase('playing');
     drawBoard();
+    window.setTimeout(() => zoneRef.current?.focus({ preventScroll: true }), 15);
   }, [spawnFood, drawBoard]);
 
   const enqueueDirection = useCallback((nx: number, ny: number) => {
@@ -121,7 +120,6 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
       queueRef.current.length > 0
         ? queueRef.current[queueRef.current.length - 1]
         : dirRef.current;
-    // Prevent 180-degree reversal or duplicate direction
     if (lastPlanned.x === -nx && lastPlanned.y === -ny) return;
     if (lastPlanned.x === nx && lastPlanned.y === ny) return;
     if (queueRef.current.length < 2) {
@@ -136,7 +134,7 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
   useEffect(() => {
     if (phase !== 'playing') return;
 
-    const speedMs = Math.max(62, 132 - Math.floor(scoreRef.current / 40) * 6);
+    const speedMs = Math.max(72, 145 - Math.floor(scoreRef.current / 50) * 5);
     const interval = window.setInterval(() => {
       if (queueRef.current.length > 0) {
         dirRef.current = queueRef.current.shift()!;
@@ -148,11 +146,9 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
         y: head.y + dirRef.current.y,
       };
 
-      // Wall collision
       if (next.x < 0 || next.x >= GRID || next.y < 0 || next.y >= GRID) {
         sfx.gameOver();
-        const rec = onReportScore(scoreRef.current);
-        setIsNewRecord(rec);
+        if (onReportScore(scoreRef.current)) setIsNewRecord(true);
         setPhase('gameover');
         return;
       }
@@ -163,11 +159,11 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
         next.x === bonusRef.current.pos.x &&
         next.y === bonusRef.current.pos.y;
 
-      const bodyToCheck = ateFood || ateBonus ? snakeRef.current : snakeRef.current.slice(0, -1);
+      const bodyToCheck =
+        ateFood || ateBonus ? snakeRef.current : snakeRef.current.slice(0, -1);
       if (bodyToCheck.some((s) => s.x === next.x && s.y === next.y)) {
         sfx.gameOver();
-        const rec = onReportScore(scoreRef.current);
-        setIsNewRecord(rec);
+        if (onReportScore(scoreRef.current)) setIsNewRecord(true);
         setPhase('gameover');
         return;
       }
@@ -211,33 +207,34 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
     return () => clearInterval(interval);
   }, [phase, score, drawBoard, spawnFood, onReportScore]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
-        if (phase === 'playing') e.preventDefault();
-      }
-      if (e.key === 'p' || e.key === 'P') {
-        if (phase === 'playing') setPhase('paused');
-        else if (phase === 'paused') setPhase('playing');
-        return;
-      }
-      if (phase !== 'playing') return;
-      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') enqueueDirection(0, -1);
-      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') enqueueDirection(0, 1);
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') enqueueDirection(-1, 0);
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') enqueueDirection(1, 0);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [phase, enqueueDirection]);
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+    <div
+      ref={zoneRef}
+      tabIndex={0}
+      className="focus-game-zone"
+      onClick={() => zoneRef.current?.focus({ preventScroll: true })}
+      onKeyDown={(e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+          e.preventDefault();
+        }
+        if (e.key === 'p' || e.key === 'P') {
+          e.preventDefault();
+          if (phase === 'playing') setPhase('paused');
+          else if (phase === 'paused') setPhase('playing');
+          return;
+        }
+        if (phase !== 'playing') return;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') enqueueDirection(0, -1);
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') enqueueDirection(0, 1);
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') enqueueDirection(-1, 0);
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') enqueueDirection(1, 0);
+      }}
+    >
       <div
         style={{
           display: 'flex',
-          gap: '0.75rem',
-          marginBottom: '0.75rem',
+          gap: '0.65rem',
+          marginBottom: '0.7rem',
           flexWrap: 'wrap',
           justifyContent: 'center',
         }}
@@ -267,7 +264,7 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
         )}
       </div>
 
-      <div className="stage-frame-box">
+      <div className="stage-frame-box" style={{ maxWidth: SIZE }}>
         <canvas
           ref={canvasRef}
           width={SIZE}
@@ -282,13 +279,13 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
             const t = e.changedTouches[0];
             const dx = t.clientX - touchStartRef.current.x;
             const dy = t.clientY - touchStartRef.current.y;
+            touchStartRef.current = null;
             if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
             if (Math.abs(dx) > Math.abs(dy)) {
               enqueueDirection(dx > 0 ? 1 : -1, 0);
             } else {
               enqueueDirection(0, dy > 0 ? 1 : -1);
             }
-            touchStartRef.current = null;
           }}
         />
 
@@ -316,7 +313,10 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
                     <button
                       type="button"
                       className="btn-brutal yellow"
-                      onClick={() => setPhase('playing')}
+                      onClick={() => {
+                        setPhase('playing');
+                        zoneRef.current?.focus({ preventScroll: true });
+                      }}
                     >
                       ▶ CONTINUAR
                     </button>
@@ -355,7 +355,6 @@ export const SnakeGame: React.FC<GameProps> = ({ bestScore, onReportScore }) => 
         )}
       </div>
 
-      {/* On-screen Touch D-Pad */}
       <div className="touch-controls" aria-label="Controles direcionais para toque">
         <div className="touch-row">
           <button

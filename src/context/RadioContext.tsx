@@ -30,7 +30,7 @@ export const RadioProvider: React.FC<{
 }> = ({ children, onUnlockAchievement }) => {
   const initialPrefs = getRadioPrefs();
   const initialStation =
-    RADIO_STATIONS.find((s) => s.id === initialPrefs.stationId) || RADIO_STATIONS[1];
+    RADIO_STATIONS.find((s) => s.id === initialPrefs.stationId) || RADIO_STATIONS[0];
 
   const [currentStation, setCurrentStation] = useState<RadioStation>(initialStation);
   const [status, setStatus] = useState<RadioStatus>('idle');
@@ -41,7 +41,6 @@ export const RadioProvider: React.FC<{
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timeoutRef = useRef<number | null>(null);
-  const urlIndexRef = useRef<number>(0);
 
   const clearPendingTimeout = () => {
     if (timeoutRef.current !== null) {
@@ -85,12 +84,12 @@ export const RadioProvider: React.FC<{
         audio.onplaying = null;
         audio.onerror = null;
         audio.onstalled = null;
+        audio.onwaiting = null;
         audio.pause();
         audio.removeAttribute('src');
         audio.load();
       }
 
-      // Bonus local WebAudio Chiptune Tape
       if (station.isSynthTape) {
         sfx.startChiptuneTape(muted ? 0 : volume);
         setStatus('playing');
@@ -98,12 +97,11 @@ export const RadioProvider: React.FC<{
         return;
       }
 
-      // Station without direct public HTML5 stream
       if (!station.streamUrls || station.streamUrls.length === 0) {
         setStatus('offline');
         setErrorMessage(
           station.note ||
-            'Esta emissora não disponibiliza stream HTML5 direto para reprodução externa. Ouça diretamente no Radios.com.br abaixo.'
+            'Esta estação não disponibiliza stream HTML5 direto para reprodução no navegador. Você pode abri-la diretamente no Radios.com.br.'
         );
         return;
       }
@@ -111,10 +109,12 @@ export const RadioProvider: React.FC<{
       if (!audio) return;
 
       const targetUrl = station.streamUrls[streamIdx];
-      urlIndexRef.current = streamIdx;
       setStatus('loading');
 
+      let settled = false;
       const handleFailure = () => {
+        if (settled) return;
+        settled = true;
         clearPendingTimeout();
         const nextIdx = streamIdx + 1;
         if (nextIdx < station.streamUrls.length) {
@@ -123,12 +123,14 @@ export const RadioProvider: React.FC<{
           audio.pause();
           setStatus('offline');
           setErrorMessage(
-            `A transmissão direta da ${station.name} está fora do ar ou indisponível no momento. Você pode verificar a página da rádio no Radios.com.br ou sintonizar outra frequência.`
+            `A transmissão online da ${station.name} está indisponível ou fora do ar no momento. As demais estações continuam funcionando normalmente.`
           );
         }
       };
 
       audio.onplaying = () => {
+        if (audio.paused || audio.readyState < 2) return;
+        settled = true;
         clearPendingTimeout();
         setStatus('playing');
         setErrorMessage(null);
@@ -143,7 +145,7 @@ export const RadioProvider: React.FC<{
         if (audio.paused || audio.readyState < 2) {
           handleFailure();
         }
-      }, 8000);
+      }, 8500);
 
       audio.src = targetUrl;
       audio.volume = muted ? 0 : volume;
@@ -203,13 +205,16 @@ export const RadioProvider: React.FC<{
     setStatus('idle');
   }, []);
 
-  const setVolume = useCallback((val: number) => {
-    const clamped = Math.max(0, Math.min(1, val));
-    setVolumeState(clamped);
-    if (clamped > 0 && muted) {
-      setMuted(false);
-    }
-  }, [muted]);
+  const setVolume = useCallback(
+    (val: number) => {
+      const clamped = Math.max(0, Math.min(1, val));
+      setVolumeState(clamped);
+      if (clamped > 0 && muted) {
+        setMuted(false);
+      }
+    },
+    [muted]
+  );
 
   const toggleMute = useCallback(() => {
     setMuted((m) => !m);
